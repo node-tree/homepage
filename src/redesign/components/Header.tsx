@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { BEATS, pad4 } from '../../components/DharaniClock/beat';
 import { useAuth } from '../../contexts/AuthContext';
 import { useBeat } from '../useBeat';
-import { pad3, suuiboSec, SUUIBO_T } from '../home/suuibo/clock';
+import { pad3, suuiboNow } from '../home/suuibo/clock';
 import { useEditMode } from '../edit/EditModeContext';
 
 /** Shared desktop navigation and mobile modal panel. */
@@ -157,14 +157,17 @@ const Header: React.FC = () => {
           )}
         </nav>
         {/* 첫 화면만 같은 시계 칸에 수의보 자리를 적는다(설계 r2 9절). 다른 쪽은 讀誦 그대로. */}
-        {pathname === '/' ? (
-          <div className="clock" title={`수의보 · 열지 않는 서곡 ${pad3(suuiboSec())} / ${SUUIBO_T}초 · 같은 때 들어온 사람은 같은 자리를 본다`}>
-            <i />
-            <span>수의보 서곡</span>
-            <b>{pad3(suuiboSec())}</b>
-            <span>/ {SUUIBO_T}</span>
-          </div>
-        ) : (
+        {pathname === '/' ? (() => {
+          const { piece, c } = suuiboNow();
+          return (
+            <div className="clock" title={`수의보 · ${piece.title} ${pad3(c)} / ${Math.floor(piece.T)}초 · 다섯 편 830초를 되풀이 · 같은 때 들어온 사람은 같은 자리를 본다`}>
+              <i />
+              <span>수의보 {piece.name}</span>
+              <b>{pad3(c)}</b>
+              <span>/ {Math.floor(piece.T)}</span>
+            </div>
+          );
+        })() : (
           <div className="clock" title={pathname === '/dharani' ? `讀誦 ${pad4(beat.index)} / ${BEATS} · 1박 9.508 s · 8시간 순환 · 하루 세 번` : `讀誦 ${pad4(beat.index)} / ${BEATS} · 1명 = 1박 · 9.508 s`}>
             <i />
             <span>讀誦</span>

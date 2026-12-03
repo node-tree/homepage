@@ -1,5 +1,5 @@
 /* 수의보 첫 화면 「밤굿」(작가 12-03): 어둠 · 흰 베빛 · 붉은 종이빛. 걷는 캐릭터도 베빛으로. */
-body[data-home-palette='bamgut'] { --home-bg:#0B0B0C; --home-ink:#D9D5C6; --home-residual:#74726C; --home-mark:#C9372C; --home-text:#D9D5C6; }
+body[data-home-palette='bamgut'] { --home-bg:#0B0B0C; --home-ink:#D9D5C6; --home-residual:#74726C; --home-mark:#D6202A; --home-text:#D9D5C6; }
 body[data-home-palette='bamgut'] .ntwalker { color:#D9D5C6; }
 body[data-home-palette='geumni'] { --home-bg:#0F1320; --home-ink:#B9A271; --home-residual:#8E8C88; --home-mark:#8F3B2C; --home-text:#C9BEA6; }
 body[data-home-palette] .nt { --bg:var(--home-bg); --ink:var(--home-text); --g1:var(--home-text); --g2:var(--home-text); --g3:var(--home-residual); --line:var(--home-residual); --juseo:var(--home-mark); }
