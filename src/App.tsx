@@ -36,6 +36,7 @@ const DharaniClockPage = lazy(() => import('./components/DharaniClockPage'));
 // 2026-08-31: 구 판식(/legacy · 상태 기반 페이지 전환 홈 · 원형 노드 내비)은 전부 제거했다.
 //   미등록 경로는 이제 레거시 홈이 아니라 v5 404(NtNotFound)로 떨어진다.
 const NtHome = lazy(() => import('./redesign/pages/Home'));
+const NtDharani = lazy(() => import('./redesign/pages/Dharani'));
 const NtWork = lazy(() => import('./redesign/pages/Work'));
 const NtWorkDetail = lazy(() => import('./redesign/pages/WorkDetail'));
 const NtAbout = lazy(() => import('./redesign/pages/About'));
@@ -177,6 +178,8 @@ function App() {
                   body 의 S-CoreDream(168 KB)을 깨워 새 페이지에서 쓰지도 않는 폰트를 받는다(실측). */}
               {/* 홈만 근흑 무대(〈이물〉 D18) — 로딩 자리도 같은 지(紙)로 둔다 */}
               <Route path="/" element={ntBoot(<NtHome />, true)} />
+              {/* 지난 첫 화면(다라니 원형 판) — 2026-12-03 첫 화면이 수의보로 바뀌며 옮김 */}
+              <Route path="/dharani" element={ntBoot(<NtDharani />, true)} />
               <Route path="/about" element={ntBoot(<NtAbout />)} />
               {/* /work?post=<id> (구 상세 URL) 은 목록 컴포넌트가 /work/<id> 로 넘긴다 */}
               <Route path="/work" element={ntBoot(<NtWork />)} />

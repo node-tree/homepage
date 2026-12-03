@@ -1,3 +1,6 @@
+/* 수의보 첫 화면 「밤굿」(작가 12-03): 어둠 · 흰 베빛 · 붉은 종이빛. 걷는 캐릭터도 베빛으로. */
+body[data-home-palette='bamgut'] { --home-bg:#0B0B0C; --home-ink:#D9D5C6; --home-residual:#74726C; --home-mark:#C9372C; --home-text:#D9D5C6; }
+body[data-home-palette='bamgut'] .ntwalker { color:#D9D5C6; }
 body[data-home-palette='geumni'] { --home-bg:#0F1320; --home-ink:#B9A271; --home-residual:#8E8C88; --home-mark:#8F3B2C; --home-text:#C9BEA6; }
 body[data-home-palette] .nt { --bg:var(--home-bg); --ink:var(--home-text); --g1:var(--home-text); --g2:var(--home-text); --g3:var(--home-residual); --line:var(--home-residual); --juseo:var(--home-mark); }
 body[data-home-palette] .nt header .auth { color:var(--home-text); }
@@ -9,6 +12,9 @@ body[data-home-palette] .nt header .nav a.on { text-decoration:underline; text-u
 .home-plate canvas { width:100%; height:100%; display:block; }
 .nt .home-data { position:absolute; bottom:52px; left:8%; right:8%; display:flex; align-items:center; gap:12px; color:var(--home-text); font-family:var(--mono); font-size:11px; letter-spacing:.04em; line-height:1.7; }
 .nt .home-material { margin-left:auto; }
+.nt .home-sound { font:inherit; color:inherit; letter-spacing:inherit; background:none; border:1px solid var(--home-residual); padding:1px 10px; cursor:pointer; }
+.nt .home-sound[aria-pressed='true'] { border-color:var(--home-mark); color:var(--home-text); }
+.nt .home-sound:focus-visible { outline:1px solid var(--home-text); outline-offset:2px; }
 .nt .home-error { position:absolute; top:45%; left:10%; right:10%; font-size:13px; }
 @media(max-width:767px) {
   .nt .home-slot { height:calc(100dvh - 64px); min-height:450px; }

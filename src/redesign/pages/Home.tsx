@@ -2,12 +2,12 @@ import React, { Suspense, lazy, useEffect } from 'react';
 import NtPage from '../components/NtPage';
 import '../home/home.css';
 
-// 3D 원반은 three 를 끌고 오므로 홈에서만 lazy 로 내려받는다. WebGL2 불가 → 2D 시계 폴백.
-const CircularPlate = lazy(() => import('../home/CircularPlate'));
+// 첫 화면 = 수의보 〈열지 않는 서곡〉 원상(동심 · 밤굿, 작가 채택 2026-12-03). 지난 다라니 판은 /dharani.
+const SuuiboPlate = lazy(() => import('../home/suuibo/SuuiboPlate'));
 
 const Home: React.FC = () => {
   useEffect(() => {
-    document.body.dataset.homePalette = 'geumni';
+    document.body.dataset.homePalette = 'bamgut';
     return () => { delete document.body.dataset.homePalette; };
   }, []);
   return (
@@ -19,7 +19,7 @@ const Home: React.FC = () => {
       hero={
         <section className="hero-slot hero-slot--full home-slot">
           <Suspense fallback={<div className="home-plate" aria-hidden />}>
-            <CircularPlate />
+            <SuuiboPlate />
           </Suspense>
         </section>
       }

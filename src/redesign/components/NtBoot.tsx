@@ -31,7 +31,7 @@ const NtBoot: React.FC<{ stage?: boolean }> = ({ stage }) => {
           NODE TREE
         </div>
         <div style={{ gridColumn: '16 / 21', paddingRight: 24, textAlign: 'right', fontFamily: MONO, fontSize: 11, letterSpacing: '.06em', color: dim }}>
-          讀誦 —— / 3029
+          {stage && window.location.pathname === '/' ? '수의보 서곡 ——— / 115' : '讀誦 —— / 3029'}
         </div>
       </div>
       <div style={{ height: 1, background: line, margin: '128px calc(100vw / 20) 0' }} />

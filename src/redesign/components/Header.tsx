@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { BEATS, pad4 } from '../../components/DharaniClock/beat';
 import { useAuth } from '../../contexts/AuthContext';
 import { useBeat } from '../useBeat';
+import { pad3, suuiboSec, SUUIBO_T } from '../home/suuibo/clock';
 import { useEditMode } from '../edit/EditModeContext';
 
 /** Shared desktop navigation and mobile modal panel. */
@@ -137,12 +138,22 @@ const Header: React.FC = () => {
             ),
           )}
         </nav>
-        <div className="clock" title={pathname === '/' ? `讀誦 ${pad4(beat.index)} / ${BEATS} · 1박 9.508 s · 8시간 순환 · 하루 세 번` : `讀誦 ${pad4(beat.index)} / ${BEATS} · 1명 = 1박 · 9.508 s`}>
-          <i />
-          <span>讀誦</span>
-          <b>{pad4(beat.index)}</b>
-          <span>/ {BEATS}</span>
-        </div>
+        {/* 첫 화면만 같은 시계 칸에 수의보 자리를 적는다(설계 r2 9절). 다른 쪽은 讀誦 그대로. */}
+        {pathname === '/' ? (
+          <div className="clock" title={`수의보 · 열지 않는 서곡 ${pad3(suuiboSec())} / ${SUUIBO_T}초 · 같은 때 들어온 사람은 같은 자리를 본다`}>
+            <i />
+            <span>수의보 서곡</span>
+            <b>{pad3(suuiboSec())}</b>
+            <span>/ {SUUIBO_T}</span>
+          </div>
+        ) : (
+          <div className="clock" title={pathname === '/dharani' ? `讀誦 ${pad4(beat.index)} / ${BEATS} · 1박 9.508 s · 8시간 순환 · 하루 세 번` : `讀誦 ${pad4(beat.index)} / ${BEATS} · 1명 = 1박 · 9.508 s`}>
+            <i />
+            <span>讀誦</span>
+            <b>{pad4(beat.index)}</b>
+            <span>/ {BEATS}</span>
+          </div>
+        )}
         {/* 인증 영역 — 토큰 복원 중(isLoading)에는 비워 둔다(로그인/로그아웃 깜빡임 방지). */}
         <div className="auth" onClick={event => { if ((event.target as Element).closest('a, button')) setOpen(false); }}>
           {isLoading ? null : !isAuthenticated ? (
