@@ -29,8 +29,25 @@ export function legacyEditPath(pathname: string): string {
 // Lazy routes can mount their next Header after the closing frame.
 let returnFocusToMenu = false;
 
+// 목록 쪽 미리 받기(feedWarm)는 따로 떼어 둔 조각을 필요할 때만 불러 쓴다.
+const warmKind = (to: string) => (to === '/work' ? 'work' : to === '/commons' ? 'filed' : null);
+const warmFeed = (to: string) => {
+  const kind = warmKind(to);
+  if (kind) import('../feedWarm').then((m) => m.warmImages(kind)).catch(() => {});
+};
+
 const Header: React.FC = () => {
   const beat = useBeat();
+  // 쪽이 다 뜬 뒤 한가할 때 목록 자료만 받아 둔다(JSON 둘, 데이터 절약 모드면 건너뜀).
+  useEffect(() => {
+    const run = () => { import('../feedWarm').then((m) => m.warmData()).catch(() => {}); };
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(run, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(run, 2500);   // 사파리는 requestIdleCallback 이 없다
+    return () => clearTimeout(id);
+  }, []);
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const [open, setOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -132,7 +149,8 @@ const Header: React.FC = () => {
                 {n.label}
               </a>
             ) : (
-              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'on' : undefined)}>
+              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'on' : undefined)}
+                onPointerEnter={() => warmFeed(n.to)} onFocus={() => warmFeed(n.to)} onTouchStart={() => warmFeed(n.to)}>
                 {n.label}
               </NavLink>
             ),

@@ -1,6 +1,8 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ikUrl } from '../../utils/ikUrl';
+import { FEED_FIRST, FEED_SIZES, feedSrc, feedSrcSet } from '../feedImage';
+
+export { feedSrc, feedSrcSet } from '../feedImage';
 
 // ════════════════════════════════════════════════════════════════════════
 // JustifiedFeed → 균일 격자(2026-08-30 사용자 결정 "추천대로": 정돈 + 세로 도판 안 자르기).
@@ -35,25 +37,6 @@ function remember(src: string, ratio: number) {
   } catch {
     /* ignore */
   }
-}
-
-/** 도판 URL 기본값(srcSet 을 못 만드는 경우의 폴백) */
-export function feedSrc(src: string): string {
-  return ikUrl(src.startsWith('//') ? `https:${src}` : src, { w: 1200 });
-}
-
-/** 격자 칸 실측 폭: 1920 3열 = 560px · 390 2열 = 185px. DPR 2~3 을 덮는 계단. */
-const FEED_WIDTHS = [400, 560, 800, 1120, 1600];
-
-/**
- * [perf] 칸은 560px(모바일 185px)인데 전 도판을 w-1200 한 벌로 받고 있었다 —
- * /commons 34장 = 3.0MB(2026-08-30 실측). 브라우저가 뷰포트·DPR 을 보고 고르게 srcSet 을 준다.
- * ImageKit 변환이 안 되는 URL(GIF·외부 호스트·이미 쿼리가 붙은 것)은 폭이 바뀌지 않으므로 생략한다.
- */
-export function feedSrcSet(src: string): string {
-  const base = src.startsWith('//') ? `https:${src}` : src;
-  if (ikUrl(base, { w: 400 }) === ikUrl(base, { w: 1600 })) return '';
-  return FEED_WIDTHS.map((w) => `${ikUrl(base, { w })} ${w}w`).join(', ');
 }
 
 interface Row { items: (FeedEntry & { ratio: number })[]; height: number }
@@ -117,7 +100,9 @@ const JustifiedFeed: React.FC<{ entries: FeedEntry[] }> = ({ entries }) => {
 
   return (
     <div className="gfeed" ref={hostRef}>
-      {entriesWithRatio.map((e) => {
+      {entriesWithRatio.map((e, i) => {
+        // 첫머리 칸은 바로 · 먼저 받는다(나머지는 화면에 다가올 때). React 18.2 는 fetchPriority 를 모르므로 소문자 속성으로.
+        const first = i < FEED_FIRST;
         const portrait = e.ratio !== null && e.ratio < 0.9;
         return (
           <figure className={`gfig${e.src ? '' : ' absent'}${portrait ? ' portrait' : ''}`} key={e.id}>
@@ -126,9 +111,10 @@ const JustifiedFeed: React.FC<{ entries: FeedEntry[] }> = ({ entries }) => {
                 <img
                   src={feedSrc(e.src)}
                   srcSet={feedSrcSet(e.src) || undefined}
-                  sizes="(max-width: 767px) 50vw, 33vw"
+                  sizes={FEED_SIZES}
                   alt={e.title}
-                  loading="lazy"
+                  loading={first ? 'eager' : 'lazy'}
+                  {...(first ? { fetchpriority: 'high' } : {})}
                   decoding="async"
                   onError={() => setFailed((prev) => new Set(prev).add(e.src!))}
                   onLoad={(ev) => onImgLoad(e.src as string, ev.currentTarget)}
