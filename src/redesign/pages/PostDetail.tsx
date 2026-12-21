@@ -75,9 +75,10 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
               <div className="sub">
                 {[label, yearLabel(post)].filter(Boolean).join(' · ')}
               </div>
-              {(media.photoCount > 0 || media.videoCount > 0 || pdfs.length > 0) && <nav className="detail-jumps" aria-label="콘텐츠 바로가기">
+              {(media.photoCount > 0 || media.videoCount > 0 || media.spaces.length > 0 || pdfs.length > 0) && <nav className="detail-jumps" aria-label="콘텐츠 바로가기">
                 {media.photoCount > 0 && <a href="#detail-photos">사진 {media.photoCount}</a>}
                 {media.videoCount > 0 && <a href="#detail-videos">영상 {media.videoCount}</a>}
+                {media.spaces.length > 0 && <a href="#detail-spaces">3D 공간</a>}
                 {pdfs.length > 0 && <a href="#detail-publications">{pdfs.every(item => item.kind === '워크북') ? '워크북' : '도록'}</a>}
               </nav>}
             </div>
@@ -121,6 +122,12 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
                 <h2>영상</h2>
                 <div className={`detail-video-list${media.videoCount >= 3 ? ' is-multiple' : ''}${media.firstVideo ? ' has-lead' : ''}`}>
                   {media.videos.map(video)}
+                </div>
+              </section>}
+              {media.spaces.length > 0 && <section id="detail-spaces" className="detail-videos detail-spaces" aria-label="3D 공간">
+                <h2>3D 공간</h2>
+                <div className="detail-video-list">
+                  {media.spaces.map(video)}
                 </div>
               </section>}
 

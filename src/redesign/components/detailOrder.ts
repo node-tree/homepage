@@ -17,6 +17,19 @@ export function orderDetail(post: DbPost | null) {
   const root = document.createElement('div');
   root.innerHTML = toV5Html(post?.content || '');
   const videos: DetailVideo[] = [];
+  // 3D 공간(매터포트) 임베드는 영상이 아니다 — 따로 모아 「3D 공간」 칸에 둔다.
+  const spaces: DetailVideo[] = [];
+  root.querySelectorAll('iframe').forEach(frame => {
+    const src = frame.getAttribute('src') || '';
+    let host = '';
+    try { host = new URL(src, document.baseURI).hostname; } catch { /* 주소가 깨졌으면 영상 규칙으로 넘긴다 */ }
+    if (!/(^|\.)matterport\.com$/.test(host)) return;
+    const title = frame.getAttribute('title') || '';
+    frame.setAttribute('title', title || '3D 공간');
+    frame.setAttribute('loading', 'lazy');
+    spaces.push({ html: frame.outerHTML, title });
+    frame.remove();
+  });
   root.querySelectorAll('iframe, video').forEach(frame => {
     const src = frame.getAttribute('src') || '';
     const id = src.match(/(?:embed\/|youtu\.be\/|[?&]v=)([\w-]+)/)?.[1];
@@ -66,5 +79,6 @@ export function orderDetail(post: DbPost | null) {
     photoCount: photos.length + (hero ? 1 : 0),
     firstVideo, videos,
     videoCount: videos.length + (firstVideo ? 1 : 0),
+    spaces,
   };
 }
