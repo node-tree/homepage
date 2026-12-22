@@ -10,6 +10,17 @@ body[data-home-palette] .nt header .nav a.on { text-decoration:underline; text-u
 .nt .home-slot { height:calc(100dvh - 56px); min-height:500px; }
 .home-plate { width:100%; height:100%; position:relative; overflow:hidden; }
 .home-plate canvas { width:100%; height:100%; display:block; }
+/* 수의보 「릴스 · 전체본 모습」 이름 카드(편 시작 7초): 한자 세로 · 독음 · 영문 이름 · 문장. 자리 · 크기(--u = 기준 1px)는 SuuiboPlate가 틀에 맞춰 놓고, 바뀌는 것은 opacity뿐. */
+@font-face { font-family:'Suuibo Hanja'; src:url('./suuibo/reel/suuibo-hanja.woff') format('woff'); font-weight:450; font-display:swap; }
+.nt .home-card { position:absolute; inset:0; pointer-events:none; opacity:0; --u:1px; }
+.nt .home-card-name { position:absolute; display:flex; flex-direction:column; align-items:flex-end; text-align:right; color:#E7E7E7; white-space:nowrap; }
+.nt .home-card-name .hj { font-family:'Suuibo Hanja','Noto Serif KR',serif; font-weight:450; font-size:calc(50 * var(--u)); line-height:calc(58 * var(--u)); }
+.nt .home-card-name .rd { font-family:var(--kr); font-weight:400; font-size:calc(34 * var(--u)); line-height:calc(40 * var(--u)); margin-top:calc(10 * var(--u)); }
+.nt .home-card-name .rd--solo { margin-top:0; }
+.nt .home-card-name .en { display:flex; flex-direction:column; align-items:flex-end; font-family:var(--kr); font-weight:400; font-size:calc(32 * var(--u)); line-height:calc(33 * var(--u)); color:#B2B2B2; margin-top:calc(12 * var(--u)); }
+.nt .home-card-sent { position:absolute; display:flex; flex-direction:column; color:#E7E7E7; font-family:var(--kr); font-weight:400; }
+.nt .home-card-sent .ko { font-size:calc(38 * var(--u)); line-height:1; }
+.nt .home-card-sent .en { font-size:calc(34 * var(--u)); line-height:1.1; color:#B2B2B2; margin-top:calc(14 * var(--u)); }
 .nt .home-data { position:absolute; bottom:52px; left:8%; right:8%; display:flex; align-items:center; gap:12px; color:var(--home-text); font-family:var(--mono); font-size:11px; letter-spacing:.04em; line-height:1.7; }
 .nt .home-material { margin-left:auto; }
 .nt .home-sound { font:inherit; color:inherit; letter-spacing:inherit; background:none; border:1px solid var(--home-residual); padding:1px 10px; cursor:pointer; }
