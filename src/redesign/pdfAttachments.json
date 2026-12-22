@@ -25,5 +25,14 @@
     "pdfUrl": "/pdf/sound-orchestra-workbook.pdf",
     "downloadName": "사운드_오케스트라_워크북.pdf",
     "manifestUrl": "/pdf-pages/sound-orchestra/manifest.json"
+  },
+  {
+    "id": "jangam",
+    "postId": "6b2939cddb1d29f23e4da0a8",
+    "title": "장암, 물이 기억하는 자리",
+    "kind": "책",
+    "pdfUrl": "/pdf/장암_물이기억하는자리.pdf",
+    "downloadName": "장암_물이기억하는자리.pdf",
+    "manifestUrl": "/pdf-pages/jangam/manifest.json"
   }
 ]

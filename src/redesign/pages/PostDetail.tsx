@@ -79,7 +79,7 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
                 {media.photoCount > 0 && <a href="#detail-photos">사진 {media.photoCount}</a>}
                 {media.videoCount > 0 && <a href="#detail-videos">영상 {media.videoCount}</a>}
                 {media.spaces.length > 0 && <a href="#detail-spaces">3D 공간</a>}
-                {pdfs.length > 0 && <a href="#detail-publications">{pdfs.every(item => item.kind === '워크북') ? '워크북' : '도록'}</a>}
+                {pdfs.length > 0 && <a href="#detail-publications">{pdfs.every(item => item.kind === '워크북') ? '워크북' : pdfs.every(item => item.kind === '책') ? '책' : '도록'}</a>}
               </nav>}
             </div>
             <div className="meta">
