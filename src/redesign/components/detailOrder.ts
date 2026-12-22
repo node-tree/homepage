@@ -2,7 +2,7 @@ import { DbPost } from '../db';
 import { toV5Html } from './RichHtml';
 import videoTitles from '../data/videoTitles.json';
 
-export type DetailVideo = { html: string; title: string };
+export type DetailVideo = { html: string; title: string; row?: boolean };
 // ImageKit transforms do not turn a photograph into a different source photograph.
 export function photoKey(src: string): string {
   try {
@@ -34,13 +34,19 @@ export function orderDetail(post: DbPost | null) {
     const src = frame.getAttribute('src') || '';
     const id = src.match(/(?:embed\/|youtu\.be\/|[?&]v=)([\w-]+)/)?.[1];
     const title = (videoTitles as Record<string, string>)[`https://www.youtube.com/embed/${id}`] || frame.getAttribute('title') || '';
+    // 본문에서 data-layout="row"를 붙인 영상만 작게 한 줄로 묶는다(연작 · 악장처럼 나란히 볼 것).
+    const row = frame.getAttribute('data-layout') === 'row';
+    frame.removeAttribute('data-layout');
     if (frame.tagName === 'IFRAME') {
       frame.setAttribute('title', title || '영상');
       frame.setAttribute('loading', 'lazy');
     }
-    videos.push({ html: frame.outerHTML, title });
+    videos.push({ html: frame.outerHTML, title, row });
     frame.remove();
   });
+  // 한 줄 영상은 대표 영상 자리에 오르지 않고 영상 칸 끝에 따로 놓인다.
+  const videoRow = videos.filter(v => v.row);
+  for (let k = videos.length - 1; k >= 0; k -= 1) if (videos[k].row) videos.splice(k, 1);
   const photos: HTMLImageElement[] = [];
   const seen = new Set<string>();
   const collect = (img: HTMLImageElement) => {
@@ -77,8 +83,8 @@ export function orderDetail(post: DbPost | null) {
     body: root.innerHTML,
     photos: photos.map(figureHtml).join(''),
     photoCount: photos.length + (hero ? 1 : 0),
-    firstVideo, videos,
-    videoCount: videos.length + (firstVideo ? 1 : 0),
+    firstVideo, videos, videoRow,
+    videoCount: videos.length + videoRow.length + (firstVideo ? 1 : 0),
     spaces,
   };
 }

@@ -56,4 +56,11 @@
   .nt .detail-video-list.is-multiple { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nt .detail-video-list.is-multiple:not(.has-lead) > .detail-video:first-child { grid-column: 1 / -1; }
 }
+/* 본문에서 data-layout="row"로 묶은 영상: 작게 한 줄(넓은 화면 4칸, 본문 칸이 660px 안 되면 2칸). */
+.nt .detail-video-list.is-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+.nt .detail-video-list.is-row .detail-video h3 { word-break: keep-all; }
+.nt .detail-video-list + .detail-video-list.is-row { margin-top: 36px; }
+@media (min-width: 1100px) {
+  .nt .detail-video-list.is-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .nt .photo-prose-tail:empty { display: none; }

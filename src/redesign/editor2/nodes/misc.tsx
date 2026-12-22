@@ -32,7 +32,13 @@ export const Embed = Node.create({
   atom: true,
   draggable: true,
   addAttributes() {
-    return { src: { default: '' } };
+    // title = 영상 아래 작은 글, layout = data-layout="row"(작품 상세에서 작게 한 줄로 묶음). 저장해도 남게 읽고 쓴다.
+    const frameOf = (el: HTMLElement) => (el.tagName === 'IFRAME' ? el : el.querySelector('iframe'));
+    return {
+      src: { default: '' },
+      title: { default: '', rendered: false, parseHTML: (el: HTMLElement) => frameOf(el)?.getAttribute('title') || '' },
+      layout: { default: '', rendered: false, parseHTML: (el: HTMLElement) => frameOf(el)?.getAttribute('data-layout') || '' },
+    };
   },
   parseHTML() {
     return [
@@ -51,7 +57,12 @@ export const Embed = Node.create({
     return [
       'div',
       mergeAttributes({ class: 'nt-embed', 'data-nt': 'embed' }),
-      ['iframe', { src: node.attrs.src, allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture', allowfullscreen: 'true', frameborder: '0' }],
+      ['iframe', {
+        src: node.attrs.src,
+        ...(node.attrs.title ? { title: node.attrs.title } : {}),
+        ...(node.attrs.layout ? { 'data-layout': node.attrs.layout } : {}),
+        allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture', allowfullscreen: 'true', frameborder: '0',
+      }],
     ];
   },
   addNodeView() {

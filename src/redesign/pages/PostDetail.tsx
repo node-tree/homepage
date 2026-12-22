@@ -118,11 +118,14 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
                   </figcaption>
                 </figure>}
               </PhotoEssay>
-              {media.videos.length > 0 && <section id={media.firstVideo ? 'detail-more-videos' : 'detail-videos'} className="detail-videos" aria-label="영상">
+              {(media.videos.length > 0 || media.videoRow.length > 0) && <section id={media.firstVideo ? 'detail-more-videos' : 'detail-videos'} className="detail-videos" aria-label="영상">
                 <h2>영상</h2>
-                <div className={`detail-video-list${media.videoCount >= 3 ? ' is-multiple' : ''}${media.firstVideo ? ' has-lead' : ''}`}>
+                {media.videos.length > 0 && <div className={`detail-video-list${media.videos.length + (media.firstVideo ? 1 : 0) >= 3 ? ' is-multiple' : ''}${media.firstVideo ? ' has-lead' : ''}`}>
                   {media.videos.map(video)}
-                </div>
+                </div>}
+                {media.videoRow.length > 0 && <div className="detail-video-list is-row">
+                  {media.videoRow.map(video)}
+                </div>}
               </section>}
               {media.spaces.length > 0 && <section id="detail-spaces" className="detail-videos detail-spaces" aria-label="3D 공간">
                 <h2>3D 공간</h2>
