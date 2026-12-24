@@ -58,7 +58,7 @@ function measureLane(header: HTMLElement, preferred: number): Lane | null {
   const height = mobile ? 30 : 40;
   const width = height * 180 / 320;
   const bottom = header.getBoundingClientRect().bottom;
-  const obstacles = Array.from(header.querySelectorAll<HTMLElement>('.brand a, .nav a, .clock > *, .auth a, .auth button, .menu-button, .menu-close'))
+  const obstacles = Array.from(header.querySelectorAll<HTMLElement>('.brand a, .nav a, .nav .sites, .clock > *, .auth a, .auth button, .menu-button, .menu-close'))
     .filter(el => getComputedStyle(el).visibility !== 'hidden')
     .map(el => el.getBoundingClientRect());
   return freeLane(8, window.innerWidth - 8, bottom - height - 1, width, height, obstacles, preferred, 'ruler');

@@ -7,14 +7,17 @@ import { pad3, suuiboNow } from '../home/suuibo/clock';
 import { useEditMode } from '../edit/EditModeContext';
 
 /** Shared desktop navigation and mobile modal panel. */
-const NAV: { to: string; label: string; end?: boolean; external?: boolean }[] = [
-  { to: '/', label: 'HOME', end: true },
+const NAV: { to: string; label: string }[] = [
   { to: '/about', label: 'ABOUT' },
-  { to: 'https://saengsanso.com', label: 'ART SPACE', external: true },
   { to: '/work', label: 'ART WORK' },
   { to: '/commons', label: 'COMMONS' },
   { to: '/cv', label: 'CV' },
   { to: '/contact', label: 'CONTACT' },
+];
+/** 노드트리 밖의 두 사이트(새 창). 안쪽 쪽은 영문, 밖은 한글 이름으로 가른다. 첫 화면은 왼쪽 이름이 맡는다. */
+const SITES: { href: string; what: string; name: string; title: string }[] = [
+  { href: 'https://www.saengsanso.com', what: '대안예술공간', name: '생산소', title: 'Saengsanso, alternative art space' },
+  { href: 'https://isoartlab.com', what: '문화예술학교', name: '이소', title: 'ISO Art Lab, community art school' },
 ];
 
 /** 지금 보고 있는 v5 페이지 → 같은 내용을 고치는 레거시 편집 화면(AdminLine 과 같은 규칙). */
@@ -143,18 +146,19 @@ const Header: React.FC = () => {
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
         </button>
         <nav onClick={event => { if ((event.target as Element).closest('a')) setOpen(false); }} id="nt-navigation" className="nav" aria-label="주 메뉴">
-          {NAV.map((n) =>
-            n.external ? (
-              <a key={n.to} href={n.to} target="_blank" rel="noopener noreferrer">
-                {n.label}
+          {NAV.map((n) => (
+            <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'on' : undefined)}
+              onPointerEnter={() => warmFeed(n.to)} onFocus={() => warmFeed(n.to)} onTouchStart={() => warmFeed(n.to)}>
+              {n.label}
+            </NavLink>
+          ))}
+          <span className="sites" role="group" aria-label="다른 사이트">
+            {SITES.map((s) => (
+              <a key={s.href} href={s.href} title={s.title} target="_blank" rel="noopener noreferrer">
+                <small>{s.what}</small> <span>{s.name}</span><i aria-hidden="true">↗</i>
               </a>
-            ) : (
-              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'on' : undefined)}
-                onPointerEnter={() => warmFeed(n.to)} onFocus={() => warmFeed(n.to)} onTouchStart={() => warmFeed(n.to)}>
-                {n.label}
-              </NavLink>
-            ),
-          )}
+            ))}
+          </span>
         </nav>
         {/* 첫 화면만 같은 시계 칸에 수의보 자리를 적는다(설계 r2 9절). 다른 쪽은 讀誦 그대로. */}
         {pathname === '/' ? (() => {

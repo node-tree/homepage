@@ -89,6 +89,33 @@
 .nt header .nav a.on::before,
 .nt header .nav a.on::after { opacity: 1; border-color: var(--juseo); }
 
+/* 다른 사이트(생산소 · 이소) — 안쪽 쪽은 영문 계기 서체, 밖은 한글 본문 서체 + ↗.
+   사이의 세로선은 헤더 높이 그대로 내려와 계측 자에 닿는다. */
+.nt header .nav .sites {
+  position: relative; display: flex; align-items: center; gap: 20px; margin-left: 20px; padding-left: 30px;
+  font-family: var(--kr); font-size: 13px; letter-spacing: 0; white-space: nowrap; color: var(--ink);
+}
+.nt header .nav .sites::before {
+  content: ''; position: absolute; left: 0; top: 50%; height: 56px; margin-top: -28px; border-left: 1px solid currentColor;
+}
+.nt header .nav .sites a { padding: 6px 0 5px; }
+.nt header .nav .sites a::before,
+.nt header .nav .sites a::after { display: none; }
+.nt header .nav .sites a span { font-weight: 400; }
+.nt header .nav .sites a:hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.nt header .nav .sites small { font-size: 12px; opacity: .68; margin-right: .25em; }
+.nt header .nav .sites i { font-family: var(--mono); font-style: normal; margin-left: .2em; }
+/* 폭이 모자라면 무엇인지 적은 말을 접고 이름만 남긴다 */
+@media (min-width: 768px) and (max-width: 1339px) {
+  .nt header .nav .sites small { display: none; }
+  .nt header .nav .sites { gap: 16px; margin-left: 14px; padding-left: 24px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .nt header .nav { gap: 2px; letter-spacing: .06em; }
+  .nt header .nav a { padding-left: 6px; padding-right: 6px; }
+  .nt header .nav .sites { gap: 10px; margin-left: 6px; padding-left: 14px; }
+}
+
 /* 계측 자(尺) — 원반 둘레의 눈금 테를 직선으로 편 것. 정간(20/모바일 10)마다 大綱,
    그 절반마다 소목(小目). 헤더 하단이 곧 판의 가장자리가 된다. */
 .nt header::before {
@@ -637,6 +664,13 @@ body.nt-stage .nt header::after {
   .nt header .nav a::before, .nt header .nav a::after { display: none; }
   .nt header .nav a.on { color: var(--ink); text-decoration: underline; text-underline-offset: 6px; }
   .nt header .nav a:hover, .nt header .nav a:active { transform: none; }
+  .nt header .nav .sites {
+    flex-direction: column; align-items: stretch; gap: 0; margin: 12px 0 0; padding: 8px 0 0;
+    border-top: 1px solid var(--g3); font-size: 16px;
+  }
+  .nt header .nav .sites::before { display: none; }
+  .nt header .nav .sites a { min-height: 48px; padding: 10px 8px; }
+  .nt header .nav .sites small { order: 1; margin: 0 0 0 .9em; font-size: 14px; }
   .nt header .clock { align-self: stretch; justify-content: flex-start; padding: 20px 8px 0; margin-top: 12px; border-top: 1px solid var(--line); gap: 10px; }
   .nt header .auth { align-self: stretch; justify-content: flex-start; flex-wrap: wrap; padding: 4px 8px 0; gap: 0 20px; color: var(--g2); overflow: visible; }
   .nt header .auth a, .nt header .auth button { display: flex; align-items: center; min-height: 44px; }
