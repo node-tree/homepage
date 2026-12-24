@@ -1,0 +1,4 @@
+suite.woff2: SUITE Variable, Copyright (c) 2023 Sun. SIL Open Font License 1.1. 이 사이트에 쓰인 글자만 남긴 부분 글꼴(굵기 축 300~900).
+suite-fill.woff2: Noto Sans KR, (c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. SIL Open Font License 1.1. SUITE에 없는 글자(–所異省算素)만 뽑음.
+이 두 파일은 원본의 부분 글꼴이며 원본과 같은 SIL Open Font License 1.1로 배포한다. 허가서 전문: https://openfontlicense.org/open-font-license-official-text/
+굽는 법: claude/tools/build_fonts_r5.py

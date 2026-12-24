@@ -1,0 +1,3 @@
+gugi.woff2: Gugi, Copyright (c) 2017 by TAE System & Typefaces Co.. SIL Open Font License 1.1. 이 시안에 쓰인 글자(152자)만 남긴 부분 글꼴.
+원본과 같은 SIL Open Font License 1.1로 배포한다. 허가서 전문: https://openfontlicense.org/open-font-license-official-text/
+굽는 법: claude/tools/build_layouts_r6.py

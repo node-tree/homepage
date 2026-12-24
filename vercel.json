@@ -118,6 +118,13 @@
       "continue": true
     },
     {
+      "src": "/saengsanso/(img|fonts)/(.*)",
+      "headers": {
+        "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"
+      },
+      "continue": true
+    },
+    {
       "src": "/(iso|kkumdarak)/?",
       "has": [
         {
@@ -188,20 +195,43 @@
       "has": [
         {
           "type": "host",
-          "value": "saengsanso.com"
+          "value": "(?:www\\.)?saengsanso\\.com"
         }
       ],
-      "dest": "/api/og-index.js"
+      "dest": "/saengsanso/index.html"
     },
     {
-      "src": "/",
+      "src": "/about/?",
       "has": [
         {
           "type": "host",
-          "value": "www.saengsanso.com"
+          "value": "(?:www\\.)?saengsanso\\.com"
         }
       ],
-      "dest": "/api/og-index.js"
+      "dest": "/saengsanso/about.html"
+    },
+    {
+      "src": "/contact/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?saengsanso\\.com"
+        }
+      ],
+      "dest": "/saengsanso/contact.html"
+    },
+    {
+      "src": "/index\\.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?saengsanso\\.com"
+        }
+      ],
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
     },
     {
       "src": "/buheung/?",
@@ -225,6 +255,23 @@
     },
     {
       "handle": "filesystem"
+    },
+    {
+      "src": "/saengsanso/(.*)",
+      "status": 404
+    },
+    {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?saengsanso\\.com"
+        }
+      ],
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
     },
     {
       "src": "/(.*)",

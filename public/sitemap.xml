@@ -307,11 +307,21 @@
     <priority>0.6</priority>
   </url>
 
-  <!-- 생산소 (saengsanso.com) — 단일 페이지, 섹션은 페이지 내 앵커라 미등재 -->
+  <!-- 생산소 (saengsanso.com) — public/saengsanso/ 의 세 쪽. 활동 하나하나는 해시 주소라 미등재 -->
   <url>
-    <loc>https://saengsanso.com/</loc>
+    <loc>https://www.saengsanso.com/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://www.saengsanso.com/about</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.saengsanso.com/contact</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
   </url>
 
   <!-- ISO ART LAB (isoartlab.com) — 루트에서 /iso 를 렌더 -->
