@@ -7,14 +7,15 @@ import { pad3, suuiboNow } from '../home/suuibo/clock';
 import { useEditMode } from '../edit/EditModeContext';
 
 /** Shared desktop navigation and mobile modal panel. */
-const NAV: { to: string; label: string }[] = [
+const NAV: { to: string; label: string; end?: boolean }[] = [
+  { to: '/', label: 'HOME', end: true },
   { to: '/about', label: 'ABOUT' },
   { to: '/work', label: 'ART WORK' },
   { to: '/commons', label: 'COMMONS' },
   { to: '/cv', label: 'CV' },
   { to: '/contact', label: 'CONTACT' },
 ];
-/** 노드트리 밖의 두 사이트(새 창). 안쪽 쪽은 영문, 밖은 한글 이름으로 가른다. 첫 화면은 왼쪽 이름이 맡는다. */
+/** 노드트리 밖의 두 사이트(새 창). 안쪽 쪽은 영문, 밖은 한글 이름으로 가른다. */
 const SITES: { href: string; what: string; name: string; title: string }[] = [
   { href: 'https://www.saengsanso.com', what: '대안예술공간', name: '생산소', title: 'Saengsanso, alternative art space' },
   { href: 'https://isoartlab.com', what: '문화예술학교', name: '이소', title: 'ISO Art Lab, community art school' },
@@ -147,7 +148,7 @@ const Header: React.FC = () => {
         </button>
         <nav onClick={event => { if ((event.target as Element).closest('a')) setOpen(false); }} id="nt-navigation" className="nav" aria-label="주 메뉴">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'on' : undefined)}
+            <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'on' : undefined)}
               onPointerEnter={() => warmFeed(n.to)} onFocus={() => warmFeed(n.to)} onTouchStart={() => warmFeed(n.to)}>
               {n.label}
             </NavLink>
