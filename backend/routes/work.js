@@ -10,6 +10,7 @@ const { buildResearchPayload, isVercelEnv, DEFAULT_VAULT_ROOT } = require('../ut
 
 // DB 연결 확인 — 별도 모듈에서 캐싱된 연결 재사용
 const connectDB = require('../db');
+const { writeFilter, STALE } = require('../lib/postRev');
 const ensureDBConnection = async () => {
   if (mongoose.connection.readyState === 1) return true;
   await connectDB();
@@ -272,13 +273,13 @@ router.put('/:id', auth, adminOnly, async (req, res) => {
     if (thumbnail !== undefined) updateData.thumbnail = thumbnail ? thumbnail.trim() : null;
     if (imageLayout !== undefined) updateData.imageLayout = imageLayout;
 
-    const updatedWork = await Work.findByIdAndUpdate(
-      id,
-      updateData,
-      { new: true, runValidators: true }
-    );
+    // 글을 연 뒤 다른 곳에서 바뀌었으면 덮지 않는다(lib/postRev.js).
+    const { filter, stale } = await writeFilter(Work, id, req.body.baseRev);
+    if (stale) return res.status(409).json(STALE);
+    const updatedWork = await Work.findOneAndUpdate(filter, updateData, { new: true, runValidators: true });
 
     if (!updatedWork) {
+      if (filter.contents !== undefined) return res.status(409).json(STALE);
       return res.status(404).json({
         success: false,
         message: '글을 찾을 수 없습니다.'

@@ -1054,6 +1054,10 @@ button.ma-crumb:hover {
   text-overflow: ellipsis;
   word-break: break-all;
 }
+.ma-detail dd.ma-detail-places {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
 .ma-detail-urls {
   border-top: 1px solid #ececec;
   padding-top: 12px;

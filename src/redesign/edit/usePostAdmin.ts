@@ -17,6 +17,8 @@ export interface PostPayload {
   thumbnail?: string;
   /** COMMONS 전용 */
   category?: string;
+  /** 연 때의 지문. 보내면 그사이 바뀐 글을 덮지 않는다(409) */
+  baseRev?: string;
 }
 
 export interface SavedPost {

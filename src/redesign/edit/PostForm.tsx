@@ -1,12 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import Editor2 from '../editor2/Editor2';
+import Editor2, { Editor2Handle } from '../editor2/Editor2';
 import ImageKitPicker from '../../components/editor/ImageKitPicker';
-import { ikUrl } from '../../utils/ikUrl';
+import { imagekitAdminAPI } from '../../services/imagekitAdminApi';
 import NtPage from '../components/NtPage';
 import { State } from '../components/bits';
-import { DbPost, Kind, usePosts } from '../db';
+import { DbPost, Kind, freshPost } from '../db';
+import { postRev } from './postRev';
+import PhotoTray from '../photos/PhotoTray';
+import { PhotoState, PostPhoto, addPhotos, applyPhotos, listPhotos } from '../photos/photoList';
+import { usePhotoUploads } from '../photos/usePhotoUploads';
 import ConfirmDialog from './ui/ConfirmDialog';
 import EditBar from './ui/EditBar';
 import PromptDialog from './ui/PromptDialog';
@@ -18,6 +22,7 @@ import { usePostAdmin } from './usePostAdmin';
 // PostForm — 글 작성/수정 풀페이지(/work/new · /work/:id/edit · /commons/…).
 //   v5 헤더 아래 같은 판식으로 연다. 레거시 편집기(/legacy)로 튕기지 않는다.
 //   본문 엔진은 기존 BlockEditor 를 그대로 재사용한다(블록·드래그·undo/redo·AI).
+//   사진은 「사진」 칸(photos/PhotoTray) 하나에서 올리고 · 차례를 정하고 · 뺀다. 맨 앞이 대표다.
 //   window.prompt(링크 URL)만 PromptDialog 콜백으로 갈아 끼웠다.
 //   ※ 알림·대화상자 제공자는 NtPage 안에 있다 → 실제 폼은 자식(Inner)으로 둔다.
 // ════════════════════════════════════════════════════════════════════════
@@ -48,11 +53,23 @@ const PostFormInner: React.FC<PostFormProps & { id?: string }> = ({ kind, base, 
   const admin = usePostAdmin(kind);
 
   // 수정 대상은 목록에서 찾는다(v5 는 목록 하나로 다 읽는다).
-  const { data: posts, error, loading } = usePosts(kind);
-  const post: DbPost | null = useMemo(
-    () => (isEdit && posts ? posts.find((p) => p.id === id) ?? null : null),
-    [isEdit, posts, id],
-  );
+  // 목록이 아니라 지금 DB 의 글을 연다(목록은 몇 분 전 것일 수 있다).
+  const [post, setPost] = useState<DbPost | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isEdit || !id) return undefined;
+    let alive = true;
+    setPost(null);
+    setError(null);
+    freshPost(kind, id)
+      .then((p) => alive && setPost(p))
+      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : '글을 불러오지 못했습니다.'));
+    return () => {
+      alive = false;
+    };
+  }, [isEdit, id, kind]);
+  /** 연 때의 지문 — 저장할 때 함께 보내, 그사이 다른 곳에서 바뀐 글을 덮지 않는다 */
+  const baseRev = useRef<string | undefined>();
 
   const [title, setTitle] = useState('');
   const [thumbnail, setThumbnail] = useState('');
@@ -66,10 +83,75 @@ const PostFormInner: React.FC<PostFormProps & { id?: string }> = ({ kind, base, 
   const linkCb = useRef<((url: string) => void) | null>(null);
   const dirtyRef = useRef(false);
   const loadedFor = useRef<string | null>(null);
+  const editor = useRef<Editor2Handle | null>(null);
+  const [homeFolder, setHomeFolder] = useState<string | undefined>();
+  const [undo, setUndo] = useState<PhotoState | null>(null);
+  // 올리기가 끝나는 때는 렌더와 어긋난다 → 늘 지금 본문 · 대표를 여기서 읽는다.
+  const now = useRef<PhotoState & { title: string }>({ html: '', thumbnail: '', title: '' });
 
   const touch = useCallback(() => {
     dirtyRef.current = true;
     setDirty(true);
+  }, []);
+
+  const setPhotos = useCallback((next: PhotoState) => {
+    now.current = { ...now.current, ...next };
+    setBody(next.html);
+    setThumbnail(next.thumbnail);
+  }, []);
+  const photos = useMemo(() => listPhotos({ html: body, thumbnail }), [body, thumbnail]);
+
+  const target = useCallback(
+    () => ({ kind, title: now.current.title, urls: listPhotos(now.current).map((p) => p.src) }),
+    [kind],
+  );
+  // 새로 올린 사진 — 본문을 쓰는 중이면 편집기를 통해 붙여 쓰던 자리를 지킨다.
+  const onUploaded = useCallback(
+    (added: { src: string }[]) => {
+      if (editor.current?.focused()) {
+        editor.current.append(added);
+        if (!now.current.thumbnail) setPhotos({ ...now.current, thumbnail: listPhotos(now.current)[0]?.src || added[0].src });
+      } else setPhotos(addPhotos(now.current, added));
+      setUndo(null);
+      touch();
+    },
+    [setPhotos, touch],
+  );
+  const uploads = usePhotoUploads(target, onUploaded);
+  const addFiles = useCallback(
+    (files: File[], done?: (added: { src: string }[]) => void) => {
+      if (!files.length) return;
+      const n = uploads.add(files, done);
+      if (n) touch();
+      if (n < files.length) toast.err(`사진이 아닌 파일 ${files.length - n}개는 뺐습니다.`);
+    },
+    [uploads, touch, toast],
+  );
+  const changePhotos = (next: PostPhoto[]) => {
+    const removed = next.length < photos.length;
+    setUndo(removed ? { html: now.current.html, thumbnail: now.current.thumbnail } : null);
+    setPhotos(applyPhotos(now.current, next));
+    touch();
+  };
+  const findFolder = useCallback(async () => {
+    try {
+      setHomeFolder((await imagekitAdminAPI.getPostFolder(target())).folder);
+    } catch {
+      /* 못 정하면 보관함은 마지막에 본 폴더에서 열린다 */
+    }
+  }, [target]);
+
+  // 사진 파일을 칸 밖에 놓쳐도 브라우저가 그 파일로 넘어가지 않게(쓰던 글이 사라진다).
+  useEffect(() => {
+    const stop = (e: DragEvent) => {
+      if (Array.from(e.dataTransfer?.types || []).includes('Files')) e.preventDefault();
+    };
+    window.addEventListener('dragover', stop);
+    window.addEventListener('drop', stop);
+    return () => {
+      window.removeEventListener('dragover', stop);
+      window.removeEventListener('drop', stop);
+    };
   }, []);
 
   // 편집 대상이 도착하면 1회만 채운다(입력 중 재적재로 덮어쓰지 않게).
@@ -77,12 +159,14 @@ const PostFormInner: React.FC<PostFormProps & { id?: string }> = ({ kind, base, 
     if (!isEdit || !post || loadedFor.current === post.id) return;
     loadedFor.current = post.id;
     setTitle(post.title || '');
-    setThumbnail(post.thumbnail || '');
     setCategory(post.category || '문화예술교육');
-    setBody(post.content || '');
+    now.current.title = post.title || '';
+    baseRev.current = postRev(post.content || '', post.thumbnail || '');
+    setPhotos({ html: post.content || '', thumbnail: post.thumbnail || '' });
+    void findFolder();
     dirtyRef.current = false;
     setDirty(false);
-  }, [isEdit, post]);
+  }, [isEdit, post, setPhotos, findFolder]);
 
   // 저장 전 이탈 경고(브라우저 기본 — 앱 안 이동은 아래 ConfirmDialog 가 받는다).
   useEffect(() => {
@@ -104,9 +188,19 @@ const PostFormInner: React.FC<PostFormProps & { id?: string }> = ({ kind, base, 
   const leave = () => navigate(isEdit && id ? `${base}/${id}` : base);
 
   const submit = async () => {
+    // 설명 칸에서 바로 저장을 눌러도 마지막에 적은 것까지 담기게 렌더 값이 아니라 지금 값을 쓴다.
+    const { html, thumbnail: lead } = now.current;
+    if (uploads.busy) {
+      toast.err('사진이 아직 올라가는 중입니다. 끝난 뒤 저장하십시오.');
+      return;
+    }
+    if (uploads.failed) {
+      toast.err(`올리지 못한 사진이 ${uploads.failed}장 있습니다. 다시 올리거나 그만두기를 누른 뒤 저장하십시오.`);
+      return;
+    }
     const nextErr: { title?: string; body?: string } = {};
     if (!title.trim()) nextErr.title = '제목을 입력하십시오.';
-    if (isEmptyBody(body)) nextErr.body = '본문을 입력하십시오(글 또는 도판).';
+    if (isEmptyBody(html)) nextErr.body = '본문을 입력하십시오(글 또는 도판).';
     setErr(nextErr);
     if (nextErr.title || nextErr.body) {
       toast.err('빈 칸이 있습니다.');
@@ -114,12 +208,12 @@ const PostFormInner: React.FC<PostFormProps & { id?: string }> = ({ kind, base, 
     }
     const payload = {
       title: title.trim(),
-      content: body.trim(),
-      thumbnail: thumbnail.trim() || undefined,
+      content: html.trim(),
+      thumbnail: lead.trim(),
       ...(kind === 'filed' ? { category } : {}),
     };
     try {
-      const saved = isEdit && id ? await admin.update(id, payload) : await admin.create(payload);
+      const saved = isEdit && id ? await admin.update(id, { ...payload, baseRev: baseRev.current }) : await admin.create(payload);
       dirtyRef.current = false;
       setDirty(false);
       navigate(`${base}/${saved.id || id || ''}`, {
@@ -132,11 +226,8 @@ const PostFormInner: React.FC<PostFormProps & { id?: string }> = ({ kind, base, 
 
   return (
     <>
-      {isEdit && loading && <State text="LOADING · 글을 불러오는 중…" />}
+      {isEdit && !post && !error && <State text="LOADING · 글을 불러오는 중…" />}
       {isEdit && error && <State text={`ERROR · ${error}`} />}
-      {isEdit && !loading && !error && posts && !post && (
-        <State text="ABSENT · 그런 글이 없습니다(이미 삭제되었을 수 있습니다)." />
-      )}
 
       {(!isEdit || post) && (
         <section className="nte-form">
@@ -148,8 +239,10 @@ const PostFormInner: React.FC<PostFormProps & { id?: string }> = ({ kind, base, 
               placeholder="제목"
               onChange={(e) => {
                 setTitle(e.target.value);
+                now.current.title = e.target.value;
                 touch();
               }}
+              onBlur={() => void findFolder()}
             />
 
             {kind === 'filed' && (
@@ -164,49 +257,23 @@ const PostFormInner: React.FC<PostFormProps & { id?: string }> = ({ kind, base, 
               />
             )}
 
-            <div className="nte-field">
-              <div className="nte-label">대표 도판 THUMBNAIL</div>
-              <div className="nte-thumb">
-                <div className="nte-thumbview">
-                  {thumbnail ? (
-                    <img src={ikUrl(thumbnail, { w: 640 })} alt="대표 도판 미리보기" />
-                  ) : (
-                    <div className="nte-thumbnone">ABSENT · 도판 미기재</div>
-                  )}
-                </div>
-                <div>
-                  <input
-                    className="nte-input"
-                    type="text"
-                    value={thumbnail}
-                    aria-label="대표 도판 주소"
-                    placeholder="https://ik.imagekit.io/…"
-                    onChange={(e) => {
-                      setThumbnail(e.target.value);
-                      touch();
-                    }}
-                  />
-                  <div className="nte-acts" style={{ marginTop: 12 }}>
-                    <button type="button" className="nte-btn" onClick={() => setPickerOpen(true)}>
-                      이미지 고르기
-                    </button>
-                    {thumbnail && (
-                      <button
-                        type="button"
-                        className="nte-btn"
-                        onClick={() => {
-                          setThumbnail('');
-                          touch();
-                        }}
-                      >
-                        비우기
-                      </button>
-                    )}
-                  </div>
-                  <div className="nte-hint">ImageKit 라이브러리에서 고르거나 주소를 직접 붙여 넣는다.</div>
-                </div>
-              </div>
-            </div>
+            <PhotoTray
+              photos={photos}
+              rows={uploads.rows}
+              onFiles={addFiles}
+              onPick={() => setPickerOpen(true)}
+              onChange={changePhotos}
+              onRetry={uploads.retry}
+              onDismiss={uploads.dismiss}
+              onUndo={
+                undo
+                  ? () => {
+                      setPhotos(undo);
+                      setUndo(null);
+                    }
+                  : undefined
+              }
+            />
 
             <div className="nte-field">
               <div className="nte-label">본문 BODY</div>
@@ -214,9 +281,14 @@ const PostFormInner: React.FC<PostFormProps & { id?: string }> = ({ kind, base, 
                 <Editor2
                   value={body}
                   onChange={(html) => {
+                    now.current.html = html;
                     setBody(html);
+                    setUndo(null);
                     touch();
                   }}
+                  onFiles={addFiles}
+                  homeFolder={homeFolder}
+                  handle={editor}
                   placeholder="본문을 입력하십시오"
                   onRequestLink={requestLink}
                 />
@@ -239,10 +311,13 @@ const PostFormInner: React.FC<PostFormProps & { id?: string }> = ({ kind, base, 
       <ImageKitPicker
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        title="대표 도판 고르기"
+        multiple
+        homeFolder={homeFolder}
+        title="보관함에서 사진 고르기"
         onSelect={(urls) => {
-          if (urls[0]) {
-            setThumbnail(urls[0]);
+          if (urls.length) {
+            setPhotos(addPhotos(now.current, urls.map((src) => ({ src }))));
+            setUndo(null);
             touch();
           }
           setPickerOpen(false);

@@ -23,6 +23,24 @@ function isScannable(name) {
   return !name.startsWith('system.') && name !== LOG_COLLECTION;
 }
 
+/**
+ * 참조 자리에서 가장 가까운 제목 — "어느 글인지"를 사람 말로 알려 주기 위함.
+ *   field 예: 'contents' · 'imageLayout[2].src' · 'data.sound-diary[30].imageUrl'
+ *   길을 따라 내려가며 만나는 마지막 title(없으면 name)을 쓴다.
+ */
+function nearestTitle(doc, field) {
+  let node = doc;
+  let found = '';
+  const steps = String(field || '').match(/[^.[\]]+/g) || [];
+  for (let i = 0; node && typeof node === 'object'; i += 1) {
+    const t = [node.title, node.name].find((v) => typeof v === 'string' && v.trim());
+    if (t) found = t.trim();
+    if (i >= steps.length) break;
+    node = node[steps[i]];
+  }
+  return found.length > 40 ? `${found.slice(0, 40)}…` : found;
+}
+
 /** 스캔 대상 컬렉션 이름 목록 */
 async function listScannableCollections(db, { includeTest = false } = {}) {
   const cols = await db.listCollections().toArray();
@@ -50,7 +68,7 @@ async function buildRefIndex(db, { includeTest = false } = {}) {
       scanDeep(doc, (r) => {
         refs += 1;
         const list = byPath.get(r.path) || [];
-        list.push({ collection: name, _id: String(doc._id), field: r.field, url: r.url });
+        list.push({ collection: name, _id: String(doc._id), field: r.field, url: r.url, title: nearestTitle(doc, r.field) });
         byPath.set(r.path, list);
       });
     }
@@ -102,7 +120,7 @@ async function findRefs(db, paths, { kinds = {}, force = false } = {}) {
       kind,
       count: collected.length,
       byCollection,
-      refs: collected.map((r) => ({ collection: r.collection, _id: r._id, field: r.field })),
+      refs: collected.map((r) => ({ collection: r.collection, _id: r._id, field: r.field, title: r.title })),
     });
   }
   return out;
@@ -237,6 +255,7 @@ async function listLogs(db, { limit = 50, batchId } = {}) {
 }
 
 module.exports = {
+  nearestTitle,
   LOG_COLLECTION,
   TEST_COLLECTION,
   listScannableCollections,

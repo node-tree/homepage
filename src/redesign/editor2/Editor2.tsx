@@ -31,12 +31,31 @@ export interface Editor2Props {
   placeholder?: string;
   /** 링크 URL 입력 — 바깥 대화상자(PromptDialog) */
   onRequestLink?: (apply: (url: string) => void, current?: string) => void;
+  /** 본문에 놓은 사진 파일을 바깥 올리기 줄로 넘긴다. 끝나면 insert 로 그 자리에 넣는다. */
+  onFiles?: (files: File[], insert: (photos: { src: string }[]) => void) => void;
+  /** 보관함을 열 때 먼저 보일 폴더(글 사진 폴더) */
+  homeFolder?: string;
+  /** 바깥(「사진」 칸)에서 쓰는 손잡이 */
+  handle?: React.MutableRefObject<Editor2Handle | null>;
 }
 
-const Editor2: React.FC<Editor2Props> = ({ value, onChange, placeholder, onRequestLink }) => {
+export interface Editor2Handle {
+  /** 본문에 글을 쓰는 중인가 */
+  focused: () => boolean;
+  /** 쓰던 자리를 건드리지 않고 글 끝에 사진을 붙인다 */
+  append: (photos: { src: string }[]) => void;
+}
+
+// 넣은 사진으로 커서를 옮기지 않는다 — 옮기면 글을 쓰던 사람의 다음 글자가 그 사진을 지우고 들어간다.
+const STAY = { updateSelection: false };
+const figures = (photos: { src: string }[]) => photos.map(({ src }) => ({ type: 'ntFigure', attrs: { src } }));
+
+const Editor2: React.FC<Editor2Props> = ({ value, onChange, placeholder, onRequestLink, onFiles, homeFolder, handle }) => {
   const [picker, setPicker] = useState<{ open: boolean; onPick: (urls: string[]) => void; multiple?: boolean }>({ open: false, onPick: () => undefined });
   const [busy, setBusy] = useState<string | null>(null);
   const lastEmitted = useRef<string>(value || '');
+  // 바깥 값(사진 차례 바꾸기 등)이 편집기에 들어가기 직전인가 — 그 틈의 옛 본문이 새 값을 덮지 않게 한다.
+  const incoming = useRef(false);
 
   const editor = useEditor({
     extensions: [
@@ -90,6 +109,7 @@ const Editor2: React.FC<Editor2Props> = ({ value, onChange, placeholder, onReque
       },
     },
     onUpdate: ({ editor: ed }) => {
+      if (incoming.current) return;
       const html = ed.isEmpty ? '' : ed.getHTML();
       if (html !== lastEmitted.current) {
         lastEmitted.current = html;
@@ -132,28 +152,55 @@ const Editor2: React.FC<Editor2Props> = ({ value, onChange, placeholder, onReque
     if (value === lastEmitted.current) return;
     lastEmitted.current = value;
     // effect 안에서 곧장 setContent 하면 NodeView 가 flushSync 로 그려져 React 가 경고한다 → 다음 틱
-    const t = window.setTimeout(() => editor.commands.setContent(normalizeLegacy(value || ''), { emitUpdate: false }), 0);
+    incoming.current = true;
+    const t = window.setTimeout(() => {
+      editor.commands.setContent(normalizeLegacy(value || ''), { emitUpdate: false });
+      incoming.current = false;
+    }, 0);
     return () => window.clearTimeout(t);
   }, [value, editor]);
 
+  const onFilesRef = useRef(onFiles);
+  onFilesRef.current = onFiles;
   const uploadMany = useCallback(async (files: File[], pos: number) => {
     const ed = editorRef.current;
     if (!ed) return;
-    setBusy(`업로드 중 · ${files.length}`);
-    try {
-      let at = pos;
-      for (const f of files) {
-        // eslint-disable-next-line no-await-in-loop
-        const url = await uploadImage(f);
-        ed.chain().focus().insertContentAt(at, { type: 'ntFigure', attrs: { src: url, alt: f.name.replace(/\.[^.]+$/, '') } }).run();
-        at = ed.state.selection.to;
-      }
-    } catch (e: any) {
-      window.dispatchEvent(new CustomEvent('nt-toast', { detail: { text: `업로드 실패 · ${e?.message || ''}`, kind: 'error' } }));
-    } finally {
-      setBusy(null);
+    // 올리는 동안 글을 고쳐도 놓은 자리를 따라간다
+    let at = pos;
+    const follow = ({ transaction }: { transaction: { mapping: { map: (n: number) => number } } }) => {
+      at = transaction.mapping.map(at);
+    };
+    ed.on('transaction', follow);
+    const insert = (photos: { src: string }[]) => {
+      ed.off('transaction', follow);
+      if (photos.length && !ed.isDestroyed) ed.commands.insertContentAt(Math.min(at, ed.state.doc.content.size), figures(photos), STAY);
+    };
+    if (onFilesRef.current) {
+      onFilesRef.current(files, insert);
+      return;
     }
+    setBusy(`업로드 중 · ${files.length}`);
+    // 한 장이 실패해도 나머지는 올린다
+    const done = await Promise.allSettled(files.map((f) => uploadImage(f)));
+    insert(done.flatMap((r) => (r.status === 'fulfilled' ? [{ src: r.value }] : [])));
+    const bad = done.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+    if (bad.length) {
+      const text = `${bad.length}장을 올리지 못했습니다 · ${bad[0].reason?.message || ''}`;
+      window.dispatchEvent(new CustomEvent('nt-toast', { detail: { text, kind: 'error' } }));
+    }
+    setBusy(null);
   }, []);
+
+  useEffect(() => {
+    if (!handle || !editor) return undefined;
+    handle.current = {
+      focused: () => !editor.isDestroyed && editor.isFocused,
+      append: (photos) => editor.commands.insertContentAt(editor.state.doc.content.size, figures(photos), STAY),
+    };
+    return () => {
+      handle.current = null;
+    };
+  }, [handle, editor]);
 
   // 도판 노드가 쏘는 요청(링크·교체) 을 받아 대화상자/피커로 연결
   useEffect(() => {
@@ -250,7 +297,9 @@ const Editor2: React.FC<Editor2Props> = ({ value, onChange, placeholder, onReque
 
   // 슬래시 키 위임
   useEffect(() => {
-    if (!editor) return;
+    // 사파리: 첫 렌더와 이 효과 사이에 tiptap 이 편집기를 버리고 새로 만드는 일이 있다. 버린 것의 view 를 읽으면
+    // 화면 전체가 하얗게 죽는다(데스크톱 사파리 · 아이폰). 새 편집기가 오면 이 효과가 다시 돈다.
+    if (!editor || editor.isDestroyed) return;
     const dom = editor.view.dom as HTMLElement;
     const onKey = (e: KeyboardEvent) => {
       if (!slash.state.open) return;
@@ -346,6 +395,7 @@ const Editor2: React.FC<Editor2Props> = ({ value, onChange, placeholder, onReque
 
       <ImageKitPicker
         open={picker.open}
+        homeFolder={homeFolder}
         multiple={picker.multiple}
         onClose={() => setPicker((p) => ({ ...p, open: false }))}
         onSelect={(urls) => {

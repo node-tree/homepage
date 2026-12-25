@@ -306,3 +306,13 @@ test('폴더 이동 왕복: NFD 파일이 원상복구된다', () => {
   const back = replaceDeep(fwd.value, buildMapper(invertMappings(mappings)), EP);
   assert.deepEqual(back.value, doc);
 });
+
+// ── 프로토콜 없는 주소 · 경로에 든 변환 (2026-12-25: 놓치면 쓰는 사진을 지울 수 있다) ──
+test('프로토콜 없는 주소와 tr: 경로도 같은 파일로 본다', () => {
+  const host = EP.replace(/^https?:/, '');
+  const found = [];
+  scanDeep(`<img src="${host}/a/b.jpg"><img src="${EP}/tr:w-300,f-auto/a/b.jpg?x=1">`, (r) => found.push(r.path), EP);
+  assert.deepEqual(found, ['/a/b.jpg', '/a/b.jpg']);
+  const map = buildMapper([{ from: '/a/b.jpg', to: '/c/b.jpg', kind: 'file' }]);
+  assert.equal(replaceInString(`${EP}/tr:w-300/a/b.jpg?x=1`, map, EP).out, `${EP}/tr:w-300/c/b.jpg?x=1`);
+});

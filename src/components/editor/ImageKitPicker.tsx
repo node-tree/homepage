@@ -14,7 +14,7 @@ import {
   IkFile,
   IkUploadResult,
 } from '../../services/imagekitAdminApi';
-import { prepareImageForUpload } from '../../utils/imageResize';
+import { isImageFile, prepareImageForUpload } from '../../utils/imageResize';
 import { ikUrl } from '../../utils/ikUrl';
 import { isFolder, normalizePath, parentPath, folderTargetPath } from '../../utils/ikPath';
 import { useIkList } from '../../hooks/useIkList';
@@ -57,6 +57,8 @@ interface ImageKitPickerProps {
   onSelect: (urls: string[]) => void;
   multiple?: boolean;
   title?: string;
+  /** 처음 열 폴더이자 올릴 폴더. 주면 마지막에 본 폴더 대신 여기서 연다. */
+  homeFolder?: string;
 }
 
 const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
@@ -65,6 +67,7 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
   onSelect,
   multiple = false,
   title = '이미지 선택',
+  homeFolder,
 }) => {
   const [browsePath, setBrowsePath] = useState<string>(() => readLastPath());
   const [search, setSearch] = useState('');
@@ -131,7 +134,7 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
   const prevOpenRef = useRef(false);
   useEffect(() => {
     if (open && !prevOpenRef.current) {
-      const last = readLastPath();
+      const last = homeFolder || readLastPath();
       if (last !== browsePath) setBrowsePath(last);
     }
     prevOpenRef.current = open;
@@ -255,7 +258,7 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
 
   const processFiles = useCallback(
     async (fileList: FileList | File[]) => {
-      const arr = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+      const arr = Array.from(fileList).filter(isImageFile);
       if (arr.length === 0) return;
       for (const file of arr) {
         const rowId = `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -268,11 +271,11 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
           // 업로드 폴더 = 현재 설정한 폴더(browsePath). 검색 중에도 같은 폴더로 스코프되므로
           // 업로드도 그 폴더에 들어간다. 루트(폴더 미설정)일 때만 기본 /uploads.
           const scopeFolder = normalizePath(browsePath || '/');
-          const uploadFolder = scopeFolder !== '/' ? scopeFolder : '/uploads';
+          const uploadFolder = scopeFolder !== '/' ? scopeFolder : homeFolder || '/uploads';
           const result: IkUploadResult = await imagekitAdminAPI.uploadFile(
             prepared.blob,
             prepared.fileName,
-            { folder: uploadFolder, useUniqueFileName: true }
+            { folder: uploadFolder, useUniqueFileName: true, pre: prepared.pre }
           );
           setUploads((prev) =>
             prev.map((r) =>
@@ -295,7 +298,7 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
         }
       }
     },
-    [multiple, onSelect, onClose, browsePath]
+    [multiple, onSelect, onClose, browsePath, homeFolder]
   );
 
   const onDrop = useCallback(
@@ -389,11 +392,11 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
           role="button"
           tabIndex={0}
         >
-          이미지를 드래그하거나 클릭해 업로드 (장변 2400px 자동 리사이즈 · GIF 원본)
+          이미지를 드래그하거나 클릭해 업로드 (긴 변 2400px로 자동으로 줄임 · 아이폰 사진 가능)
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/*,.heic,.heif"
             multiple
             style={{ display: 'none' }}
             onChange={(e) => {
@@ -659,7 +662,9 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
           <p className="ikp-empty">
             {search
               ? `‘${browsePath}’ 폴더에서 검색 결과가 없습니다.`
-              : '항목이 없습니다.'}
+              : homeFolder && browsePath === homeFolder
+                ? '이 글의 폴더에는 아직 사진이 없습니다. 「상위 폴더」를 누르면 다른 글의 사진을 볼 수 있습니다.'
+                : '항목이 없습니다.'}
           </p>
         )}
 

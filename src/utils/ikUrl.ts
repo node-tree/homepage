@@ -50,6 +50,20 @@ export function ikUrl(url: string | null | undefined, opts: IkUrlOptions = {}): 
   return `${out}?tr=${parts.join(',')}`;
 }
 
+/** 사진 하나를 여러 폭으로 — 브라우저가 화면에 맞는 것을 고른다. 목록 격자와 같은 계단이라 캐시를 함께 쓴다. */
+export const IK_WIDTHS = [400, 600, 800, 960, 1120, 1600];
+
+/**
+ * srcset 문자열. 폭을 바꿀 수 없는 주소(GIF · 외부 · 따로 변환을 붙인 것)는 '' 를 돌려준다.
+ * ikUrl 이 이미 붙인 기본 변환(?tr=w-…,f-auto)은 떼고 다시 만든다.
+ */
+export function ikSrcSet(url: string | null | undefined, widths: number[] = IK_WIDTHS): string {
+  if (!url) return '';
+  const base = url.replace(/\?tr=w-\d+,f-auto$/, '');
+  if (ikUrl(base, { w: 1 }) === ikUrl(base, { w: 2 })) return '';
+  return widths.map((w) => `${ikUrl(base, { w })} ${w}w`).join(', ');
+}
+
 /**
  * HTML 문자열 내 `<img>` 태그의 src 만 골라 ikUrl 로 치환한다.
  * (video/iframe/a 등 다른 태그의 URL 은 건드리지 않는다 — 비이미지에 tr 을 붙이면 깨진다.)

@@ -30,12 +30,18 @@ function escapeRe(s) {
 
 /**
  * 문자열 안의 ImageKit URL 을 찾는 정규식.
- *   프로토콜(http/https)은 무엇이든 받고, 경로는 공백·따옴표·꺾쇠·닫는괄호·역슬래시 전까지.
+ *   프로토콜(http/https/없음 `//ik…`)은 무엇이든 받고, 경로는 공백·따옴표·꺾쇠·닫는괄호·역슬래시 전까지.
  *   (HTML `src="..."`, 마크다운 `](...)`, JSON 이스케이프 `\"` 모두에서 안전하게 끊긴다)
  */
 function urlRegex(ep = endpoint()) {
   const hostPath = ep.replace(/^https?:\/\//, '');
-  return new RegExp(`https?://${escapeRe(hostPath)}(/[^\\s"'<>)\\\\]*)`, 'g');
+  return new RegExp(`(?:https?:)?//${escapeRe(hostPath)}(/[^\\s"'<>)\\\\]*)`, 'g');
+}
+
+/** 경로 앞에 든 변환(`/tr:w-300/a/b.jpg`)을 떼어 [변환, 원본 경로] 로 가른다. */
+function splitTransform(rawPath) {
+  const m = String(rawPath).match(/^((?:\/tr:[^/]*)*)(\/.*)?$/);
+  return m ? [m[1], m[2] || '/'] : ['', rawPath];
 }
 
 /**
@@ -150,14 +156,14 @@ function replaceInString(str, mapper, ep = endpoint()) {
   const hits = [];
   const out = str.replace(re, (full, rawTail) => {
     const qIdx = rawTail.search(/[?#]/);
-    const rawPath = qIdx >= 0 ? rawTail.slice(0, qIdx) : rawTail;
+    const [tr, rawPath] = splitTransform(qIdx >= 0 ? rawTail.slice(0, qIdx) : rawTail);
     const suffix = qIdx >= 0 ? rawTail.slice(qIdx) : '';
     const canon = canonPath(rawPath);
     // 원문(디코딩만) 도 함께 넘긴다 — 폴더 접미사의 유니코드 형태를 보존하기 위함.
     const to = mapper(canon, targetPath(rawPath));
     if (!to) return full;
     hits.push({ from: canon, to });
-    return ep + encodePathLike(rawPath, to) + suffix;
+    return ep + tr + encodePathLike(rawPath, to) + suffix;
   });
   return { out, count: hits.length, hits };
 }
@@ -230,7 +236,7 @@ function scanDeep(value, cb, ep = endpoint()) {
       while ((m = re.exec(v))) {
         const tail = m[1];
         const qIdx = tail.search(/[?#]/);
-        const rawPath = qIdx >= 0 ? tail.slice(0, qIdx) : tail;
+        const [, rawPath] = splitTransform(qIdx >= 0 ? tail.slice(0, qIdx) : tail);
         cb({ field, url: m[0], path: canonPath(rawPath) });
       }
       return;

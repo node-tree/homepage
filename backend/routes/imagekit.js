@@ -16,6 +16,9 @@ const ImageKit = require('imagekit');
 const ikRefs = require('../lib/ikRefs');
 const ikRefsDb = require('../lib/ikRefsDb');
 const ikTransfer = require('../lib/ikTransfer');
+const { checkUse, placesOf } = require('../lib/ikDeleteGuard');
+const postMedia = require('../lib/postMedia');
+const connectDB = require('../db');
 
 const router = express.Router();
 
@@ -90,6 +93,19 @@ router.use((req, res, next) => {
     });
   }
   next();
+});
+
+// DB 를 읽고 쓰는 요청(참조 조회 · 이동 · 이름변경 · 지우기)은 연결부터 기다린다.
+//   서버리스 첫 요청은 연결이 아직 없어 "DB 에 연결되어 있지 않습니다"(503)가 났다(2026-12-21).
+//   실패해도 넘긴다 — 뒤의 라우트가 getDb() === null 로 판단해 안내한다.
+router.use(async (req, res, next) => {
+  if (req.method === 'GET' && !REFS_ONLY.test(req.path)) return next();
+  try {
+    await connectDB();
+  } catch {
+    /* getDb() 가 null 을 돌려준다 */
+  }
+  return next();
 });
 
 // ═══ 공용 유틸 ═══════════════════════════════════════════════════
@@ -305,6 +321,19 @@ router.get('/auth', (req, res) => {
   }
 });
 
+// POST /api/imagekit/post-folder  { kind:'work'|'filed', title, urls:[], names:[] }
+//   글 사진이 들어갈 폴더와 이름 머리. 규칙은 lib/postMedia.js 한곳에만 있다.
+router.post('/post-folder', (req, res) => {
+  const { kind, title } = req.body || {};
+  const urls = Array.isArray(req.body?.urls) ? req.body.urls.filter((u) => typeof u === 'string').slice(0, 500) : [];
+  if (!postMedia.ROOTS[kind]) {
+    return res.status(400).json({ success: false, message: '글 종류가 올바르지 않습니다.' });
+  }
+  const names = Array.isArray(req.body?.names) ? req.body.names.slice(0, 200) : [];
+  const r = postMedia.folderFor({ kind, title, urls });
+  return res.json({ success: true, ...r, stems: names.map((n) => postMedia.stemFor(r.nameBase, n)) });
+});
+
 // GET /api/imagekit/list?path=&searchQuery=&skip=&limit=&sort=
 //   미디어 라이브러리 브라우징.
 //   · ImageKit GET /v1/files/ 의 type 기본값은 'file' 이라 폴더가 빠진다.
@@ -425,13 +454,37 @@ router.get('/usage', async (req, res) => {
   }
 });
 
-// DELETE /api/imagekit/file/:fileId
+// 지우기 앞 확인이 실패했을 때의 응답. 확인 못 하면 지우지 않는다.
+function sendGuardError(res, error) {
+  console.error('ImageKit 지우기 확인 오류:', error.message);
+  return res.status(error.status || 503).json({
+    success: false,
+    message: error.status ? error.message : '쓰는 곳을 확인하지 못해 지우지 않았습니다. 잠시 뒤 다시 해 주십시오.',
+  });
+}
+
+// DELETE /api/imagekit/file/:fileId — 글이나 코드에서 쓰는 그림이면 409 로 막는다.
 router.delete('/file/:fileId', async (req, res) => {
+  const { fileId } = req.params;
+  let file;
   try {
-    const { fileId } = req.params;
-    if (!fileId) {
-      return res.status(400).json({ success: false, message: 'fileId 가 필요합니다.' });
+    file = await imagekit.getFileDetails(fileId);
+  } catch (error) {
+    return sendIkError(res, error, '파일을 찾지 못했습니다');
+  }
+  try {
+    const [use] = await checkUse(getDb(), [{ path: file.filePath, kind: 'file' }], codeRefsFor);
+    if (use.used) {
+      return res.status(409).json({
+        success: false,
+        message: `쓰는 그림이라 지우지 않았습니다 · ${use.summary}`,
+        usedIn: use.places,
+      });
     }
+  } catch (error) {
+    return sendGuardError(res, error);
+  }
+  try {
     await imagekit.deleteFile(fileId);
     res.json({ success: true, message: '삭제되었습니다.' });
   } catch (error) {
@@ -459,6 +512,18 @@ router.delete('/folder', async (req, res) => {
     if (norm.length > 1) norm = norm.replace(/\/+$/, '');
     if (norm === '/' || norm === '') {
       return res.status(400).json({ success: false, message: '루트 폴더는 삭제할 수 없습니다.' });
+    }
+    try {
+      const [use] = await checkUse(getDb(), [{ path: norm, kind: 'folder' }], codeRefsFor);
+      if (use.used) {
+        return res.status(409).json({
+          success: false,
+          message: `쓰는 그림이 든 폴더라 지우지 않았습니다 · ${use.summary}`,
+          usedIn: use.places,
+        });
+      }
+    } catch (error) {
+      return sendGuardError(res, error);
     }
     await imagekit.deleteFolder(norm);
     res.json({ success: true, message: '폴더가 삭제되었습니다.', folderPath: norm });
@@ -542,6 +607,7 @@ router.post('/refs', async (req, res) => {
       return {
         path: r.path,
         kind: r.kind,
+        places: placesOf(r.refs, code),
         db: { count: r.count, byCollection: r.byCollection, refs: r.refs.slice(0, 200) },
         code: { count: code.length, refs: code.slice(0, 50) },
       };
@@ -710,12 +776,40 @@ router.post('/files/bulk-delete', async (req, res) => {
   if (ids.length > 100) {
     return res.status(400).json({ success: false, message: '한 번에 최대 100개까지 삭제할 수 있습니다.' });
   }
+  // 쓰는 그림은 남기고 안 쓰는 것만 지운다. 하나라도 확인하지 못하면 아무것도 지우지 않는다.
+  let free;
+  let blocked;
   try {
-    const result = await imagekit.bulkDeleteFiles(ids);
+    const files = [];
+    for (let i = 0; i < ids.length; i += 10) {
+      // eslint-disable-next-line no-await-in-loop
+      files.push(...(await Promise.all(ids.slice(i, i + 10).map((id) => imagekit.getFileDetails(id)))));
+    }
+    const uses = await checkUse(getDb(), files.map((f) => ({ path: f.filePath, kind: 'file' })), codeRefsFor);
+    free = files.filter((_, i) => !uses[i].used).map((f) => f.fileId);
+    blocked = files
+      .map((f, i) => ({ fileId: f.fileId, name: f.name, usedIn: uses[i].places, used: uses[i].used }))
+      .filter((f) => f.used)
+      .map(({ used, ...f }) => f);
+  } catch (error) {
+    return sendGuardError(res, error);
+  }
+  if (free.length === 0) {
+    return res.status(409).json({
+      success: false,
+      message: `고른 ${blocked.length}개가 모두 쓰는 그림이라 지우지 않았습니다.`,
+      blocked,
+    });
+  }
+  try {
+    const result = await imagekit.bulkDeleteFiles(free);
     res.json({
       success: true,
-      message: `${ids.length}개를 삭제했습니다.`,
-      successfullyDeletedFileIds: (result && result.successfullyDeletedFileIds) || ids,
+      message: blocked.length
+        ? `${free.length}개를 지웠습니다. 쓰는 그림 ${blocked.length}개는 남겼습니다.`
+        : `${free.length}개를 지웠습니다.`,
+      successfullyDeletedFileIds: (result && result.successfullyDeletedFileIds) || free,
+      blocked,
     });
   } catch (error) {
     // 일부 fileId 가 없을 때 ImageKit 은 missingFileIds 를 함께 준다 — 그대로 전달.

@@ -1,93 +1,99 @@
 // ═══════════════════════════════════════════════════════════════
-// 업로드 전 브라우저 자동 리사이즈 (canvas 기반)
+// 업로드 전 브라우저 자동 손질 (canvas 기반)
 //   · 긴 변 최대 2400px, JPEG quality ~0.82.
-//   · 원본이 이미 2400px 이하이면 변환하지 않고 원본 그대로 반환.
-//   · GIF 는 애니메이션 보존을 위해 절대 변환하지 않는다(원본 그대로).
+//   · 투명한 데가 있는 PNG · WebP 는 투명을 지킨다(JPEG 로 바꾸면 바탕이 검어진다).
+//   · 2400px 이하여도 무거운 PNG(1.5MB 초과)는 투명이 없으면 JPEG 로 줄인다.
+//   · 아이폰 HEIC: 브라우저가 읽으면(사파리) 여기서, 못 읽으면(크롬) ImageKit 이 받으면서 바꾼다(pre).
+//   · GIF · SVG 는 그대로 둔다(움직임 · 선 보존).
 // ═══════════════════════════════════════════════════════════════
 
 const MAX_EDGE = 2400;
 const JPEG_QUALITY = 0.82;
+const HEAVY_BYTES = 1.5 * 1024 * 1024;
+/** ImageKit 이 받으면서 하는 변환 — 브라우저가 못 읽는 HEIC 용 */
+const HEIC_PRE = `w-${MAX_EDGE},h-${MAX_EDGE},c-at_max,f-jpg,q-85`;
 
 export interface ResizeResult {
   blob: Blob;
   fileName: string;
   resized: boolean; // 실제로 리사이즈/재인코딩 되었는지
+  /** 있으면 업로드 때 transformation.pre 로 넘긴다 */
+  pre?: string;
 }
 
-function isGif(file: File): boolean {
-  return file.type === 'image/gif' || /\.gif$/i.test(file.name);
+const isGif = (file: File) => file.type === 'image/gif' || /\.gif$/i.test(file.name);
+const isSvg = (file: File) => file.type === 'image/svg+xml' || /\.svg$/i.test(file.name);
+const isHeic = (file: File) => /^image\/hei[cf]/.test(file.type) || /\.hei[cf]$/i.test(file.name);
+
+/** 사진 파일인가. 크롬은 HEIC 의 종류(type)를 비워 두므로 확장자도 본다. */
+export function isImageFile(file: File): boolean {
+  return file.type.startsWith('image/') || isHeic(file);
 }
 
-/** 확장자를 .jpg 로 교체(리사이즈로 JPEG 재인코딩 시) */
-function toJpegName(name: string): string {
-  return name.replace(/\.[^.]+$/, '') + '.jpg';
+const withExt = (name: string, ext: string) => `${name.replace(/\.[^.]+$/, '')}.${ext}`;
+
+/** 투명한 점이 하나라도 있는가 — 작게 줄여 훑는다. */
+function hasTransparency(source: CanvasImageSource, w: number, h: number): boolean {
+  const k = Math.min(1, 256 / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * k));
+  c.height = Math.max(1, Math.round(h * k));
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return true; // 모르면 투명을 지키는 쪽으로
+  ctx.drawImage(source, 0, 0, c.width, c.height);
+  const { data } = ctx.getImageData(0, 0, c.width, c.height);
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 250) return true;
+  return false;
 }
 
-/**
- * 파일을 업로드용 Blob 으로 준비한다.
- * - GIF: 원본 그대로(resized=false).
- * - 이미지가 아니거나(예외) 디코딩 실패: 원본 그대로 fallback.
- * - 긴 변 <= 2400px: 원본 그대로(resized=false).
- * - 그 외: 비율 유지 축소 후 JPEG(0.82)로 재인코딩.
- */
+/** 파일을 업로드용 Blob 으로 준비한다. 손질하지 못하면 원본을 그대로 돌려준다. */
 export async function prepareImageForUpload(file: File): Promise<ResizeResult> {
-  // GIF 또는 비이미지 → 원본 그대로
-  if (isGif(file) || !file.type.startsWith('image/')) {
-    return { blob: file, fileName: file.name, resized: false };
-  }
+  const original: ResizeResult = { blob: file, fileName: file.name, resized: false };
+  if (isGif(file) || isSvg(file) || !isImageFile(file)) return original;
 
-  let bitmap: ImageBitmap | HTMLImageElement | null = null;
+  let source: ImageBitmap | HTMLImageElement;
   let width = 0;
   let height = 0;
-
   try {
     if (typeof createImageBitmap === 'function') {
-      bitmap = await createImageBitmap(file);
-      width = bitmap.width;
-      height = bitmap.height;
+      const bmp = await createImageBitmap(file);
+      source = bmp;
+      width = bmp.width;
+      height = bmp.height;
     } else {
       const img = await loadImageElement(file);
-      bitmap = img;
+      source = img;
       width = img.naturalWidth;
       height = img.naturalHeight;
     }
   } catch {
-    // 디코딩 실패 → 원본 업로드
-    return { blob: file, fileName: file.name, resized: false };
+    return isHeic(file) ? { ...original, fileName: withExt(file.name, 'jpg'), pre: HEIC_PRE } : original;
   }
 
-  const longEdge = Math.max(width, height);
-  if (longEdge <= MAX_EDGE) {
-    if ('close' in bitmap && typeof bitmap.close === 'function') bitmap.close();
-    return { blob: file, fileName: file.name, resized: false };
+  try {
+    const mayBeClear = /^image\/(png|webp|avif)$/.test(file.type) || /\.(png|webp|avif)$/i.test(file.name);
+    const clear = mayBeClear && hasTransparency(source, width, height);
+    const tooBig = Math.max(width, height) > MAX_EDGE;
+    const heavy = mayBeClear && !clear && file.size > HEAVY_BYTES;
+    if (!tooBig && !heavy && !isHeic(file)) return original;
+
+    const scale = Math.min(1, MAX_EDGE / Math.max(width, height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return original;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+
+    const blob = await canvasToBlob(canvas, clear ? 'image/png' : 'image/jpeg', JPEG_QUALITY);
+    if (!blob) return original;
+    // 재인코딩 결과가 원본보다 크면(드물게) 원본 사용. HEIC 는 웹에서 바로 못 쓰니 바꾼 쪽을 쓴다.
+    if (blob.size >= file.size && !isHeic(file)) return original;
+    return { blob, fileName: withExt(file.name, clear ? 'png' : 'jpg'), resized: true };
+  } finally {
+    if ('close' in source) source.close();
   }
-
-  const scale = MAX_EDGE / longEdge;
-  const targetW = Math.round(width * scale);
-  const targetH = Math.round(height * scale);
-
-  const canvas = document.createElement('canvas');
-  canvas.width = targetW;
-  canvas.height = targetH;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    if ('close' in bitmap && typeof bitmap.close === 'function') bitmap.close();
-    return { blob: file, fileName: file.name, resized: false };
-  }
-  ctx.drawImage(bitmap as CanvasImageSource, 0, 0, targetW, targetH);
-  if ('close' in bitmap && typeof bitmap.close === 'function') bitmap.close();
-
-  const blob = await canvasToBlob(canvas, 'image/jpeg', JPEG_QUALITY);
-  if (!blob) {
-    return { blob: file, fileName: file.name, resized: false };
-  }
-
-  // 재인코딩 결과가 원본보다 크면(드물게) 원본 사용
-  if (blob.size >= file.size) {
-    return { blob: file, fileName: file.name, resized: false };
-  }
-
-  return { blob, fileName: toJpegName(file.name), resized: true };
 }
 
 function loadImageElement(file: File): Promise<HTMLImageElement> {

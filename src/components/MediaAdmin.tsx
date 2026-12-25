@@ -26,7 +26,7 @@ import {
   IkUploadResult,
   IkUsage,
 } from '../services/imagekitAdminApi';
-import { prepareImageForUpload } from '../utils/imageResize';
+import { isImageFile, prepareImageForUpload } from '../utils/imageResize';
 import { ikUrl } from '../utils/ikUrl';
 import {
   baseName,
@@ -246,6 +246,21 @@ const MediaAdmin: React.FC = () => {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [detail, setDetail] = useState<IkFileDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  /** 이 그림을 쓰는 곳. null = 찾는 중, 문자열 = 못 찾은 까닭 */
+  const [places, setPlaces] = useState<string[] | string | null>(null);
+  const detailPath = detail?.filePath;
+  useEffect(() => {
+    if (!detailPath) return undefined;
+    let alive = true;
+    setPlaces(null);
+    imagekitAdminAPI
+      .getRefs([detailPath], { [detailPath]: 'file' })
+      .then((r) => alive && setPlaces(r.items[0]?.places || []))
+      .catch((e: any) => alive && setPlaces(e?.message || '확인하지 못했습니다'));
+    return () => {
+      alive = false;
+    };
+  }, [detailPath]);
   const [detailTab, setDetailTab] = useState<'info' | 'edit'>('info');
   // 원본 교체(파괴 편집) 직후 썸네일 갱신용 스탬프. URL 이 그대로라 CDN/브라우저 캐시가
   // 옛 이미지를 계속 내주므로 화면에서만 캐시버스터를 붙인다(복사되는 URL 에는 붙지 않는다).
@@ -585,12 +600,17 @@ const MediaAdmin: React.FC = () => {
     if (ids.length === 0 || bulkBusy) return;
     setBulkBusy(`${ids.length}개 삭제 중…`);
     try {
-      const deletedIds = await imagekitAdminAPI.bulkDeleteFiles(ids);
+      const { deletedIds, blocked, message } = await imagekitAdminAPI.bulkDeleteFiles(ids);
       const gone = new Set(deletedIds);
       setFiles((prev) => prev.filter((f) => !gone.has(f.fileId)));
       setSelected(new Set());
       setPendingBulkDelete(false);
-      setNotice(`${deletedIds.length}개를 삭제했습니다.`);
+      // 쓰는 그림은 서버가 남긴다 — 무엇이 어디서 쓰이는지 함께 알린다.
+      setNotice(
+        blocked.length
+          ? `${message} ${blocked.slice(0, 3).map((b) => `${b.name} → ${b.usedIn[0]}`).join(' · ')}${blocked.length > 3 ? ' …' : ''}`
+          : message
+      );
       loadUsage();
     } catch (e: any) {
       if (e?.code === 'AUTH_EXPIRED') {
@@ -767,7 +787,7 @@ const MediaAdmin: React.FC = () => {
 
   const processFiles = useCallback(
     async (fileList: FileList | File[]) => {
-      const arr = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+      const arr = Array.from(fileList).filter(isImageFile);
       if (arr.length === 0) return;
 
       let anyDone = false;
@@ -783,7 +803,7 @@ const MediaAdmin: React.FC = () => {
           const result: IkUploadResult = await imagekitAdminAPI.uploadFile(
             prepared.blob,
             prepared.fileName,
-            { folder: uploadDest, useUniqueFileName: useUnique }
+            { folder: uploadDest, useUniqueFileName: useUnique, pre: prepared.pre }
           );
           anyDone = true;
           setUploads((prev) =>
@@ -952,7 +972,7 @@ const MediaAdmin: React.FC = () => {
         >
           <p>이미지를 드래그하거나 클릭하여 선택</p>
           <p className="ma-hint">
-            <strong>{uploadDest}</strong> 폴더로 업로드 · 업로드 전 자동 리사이즈(긴 변 2400px, JPEG). GIF는 원본 그대로.
+            <strong>{uploadDest}</strong> 폴더로 업로드 · 긴 변 2400px로 자동으로 줄입니다. 아이폰 사진(HEIC)은 JPEG로, 투명한 그림은 PNG로, GIF는 그대로 올립니다.
           </p>
           <input
             ref={fileInputRef}
@@ -1650,6 +1670,10 @@ const MediaAdmin: React.FC = () => {
                   <dd>{detail.width && detail.height ? `${detail.width} × ${detail.height}` : '-'}</dd>
                   <dt>형식</dt>
                   <dd>{detail.mime || detail.fileType || '-'}</dd>
+                  <dt>쓰는 곳</dt>
+                  <dd className="ma-detail-places">
+                    {places === null ? '찾는 중…' : typeof places === 'string' ? places : places.length ? places.join(' · ') : '없음 — 지워도 사이트에 영향이 없습니다'}
+                  </dd>
                   <dt>업로드</dt>
                   <dd>{formatDate(detail.createdAt)}</dd>
                   <dt>수정</dt>

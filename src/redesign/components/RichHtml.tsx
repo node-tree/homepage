@@ -1,6 +1,6 @@
 import DOMPurify from 'dompurify';
 import React, { useMemo } from 'react';
-import { ikUrl } from '../../utils/ikUrl';
+import { ikSrcSet, ikUrl } from '../../utils/ikUrl';
 import '../richlayout.css';
 
 // ════════════════════════════════════════════════════════════════════════
@@ -54,11 +54,21 @@ function prune(root: HTMLElement) {
   }
 }
 
+/** 주소에 폭 변환을 붙이고, 화면에 맞는 폭을 고르게 한다. 실제 칸 폭은 PhotoEssay 가 재서 다시 적는다. */
+function setPhotoSrc(img: Element, raw: string) {
+  const src = ikUrl(raw.startsWith('//') ? `https:${raw}` : raw, { w: 1600 });
+  img.setAttribute('src', src);
+  const set = ikSrcSet(src);
+  if (!set) return; // GIF · 외부 사진은 글에 적힌 그대로 둔다
+  img.setAttribute('sizes', '(max-width: 767px) 100vw, 60vw');
+  img.setAttribute('srcset', set);
+}
+
 /** 도판 창으로 승격 — 문단 안에 갇힌 이미지를 흐름 최상위로 끌어올린다. */
 function liftMedia(root: HTMLElement, doc: Document) {
   root.querySelectorAll('[data-nt="figure"] img').forEach((img) => {
     const raw = img.getAttribute('src') || '';
-    if (raw) img.setAttribute('src', ikUrl(raw.startsWith('//') ? `https:${raw}` : raw, { w: 1600 }));
+    if (raw) setPhotoSrc(img, raw);
   });
   root.querySelectorAll('img').forEach((img) => {
     if (img.closest('[data-nt]')) return;
@@ -67,8 +77,9 @@ function liftMedia(root: HTMLElement, doc: Document) {
       img.remove();
       return;
     }
-    img.setAttribute('src', ikUrl(raw.startsWith('//') ? `https:${raw}` : raw, { w: 1600 }));
+    // loading 을 먼저 — 주소부터 넣으면 화면 밖 사진까지 바로 받기 시작한다.
     img.setAttribute('loading', 'lazy');
+    setPhotoSrc(img, raw);
     img.setAttribute('decoding', 'async');
     if (!img.getAttribute('alt')) img.setAttribute('alt', '도판');
 

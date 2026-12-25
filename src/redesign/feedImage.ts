@@ -1,4 +1,4 @@
-import { ikUrl } from '../utils/ikUrl';
+import { IK_WIDTHS, ikSrcSet, ikUrl } from '../utils/ikUrl';
 
 // 목록(ART WORK · COMMONS) 칸 도판 주소. 격자와 미리 받기(feedWarm)가 같은 주소를 쓰도록 한곳에 둔다.
 
@@ -12,7 +12,7 @@ export function feedSrc(src: string): string {
  * 600 · 960 을 둔 까닭(2026-12-03): 휴대폰 DPR3 은 585px, 1440 DPR2 는 950px 이 필요한데
  * 예전 계단(560 · 800 · 1120)에선 800 · 1120 을 받아 도판 하나가 30~45% 더 무거웠다.
  */
-export const FEED_WIDTHS = [400, 600, 800, 960, 1120, 1600];
+export const FEED_WIDTHS = IK_WIDTHS;
 export const FEED_SIZES = '(max-width: 767px) 50vw, 33vw';
 
 /**
@@ -21,9 +21,7 @@ export const FEED_SIZES = '(max-width: 767px) 50vw, 33vw';
  * ImageKit 변환이 안 되는 URL(GIF·외부 호스트·이미 쿼리가 붙은 것)은 폭이 바뀌지 않으므로 생략한다.
  */
 export function feedSrcSet(src: string): string {
-  const base = src.startsWith('//') ? `https:${src}` : src;
-  if (ikUrl(base, { w: 400 }) === ikUrl(base, { w: 1600 })) return '';
-  return FEED_WIDTHS.map((w) => `${ikUrl(base, { w })} ${w}w`).join(', ');
+  return ikSrcSet(src.startsWith('//') ? `https:${src}` : src, FEED_WIDTHS);
 }
 
 /** 화면 첫머리에 드는 칸 수(데스크톱 3열 × 2줄 · 휴대폰 2열 × 3줄). 이 칸들은 먼저 · 바로 받는다. */

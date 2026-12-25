@@ -14,7 +14,10 @@ export function photoKey(src: string): string {
 }
 
 export function orderDetail(post: DbPost | null) {
-  const root = document.createElement('div');
+  // 화면 밖 문서에서 정리한다. 살아 있는 document 에서 만들면 src 를 넣는 순간 원본 사진을 내려받는다
+  // (변환본과 따로 한 번 더 받아 글 한 편 전송량이 갑절이 넘었다).
+  const inert = document.implementation.createHTMLDocument('');
+  const root = inert.createElement('div');
   root.innerHTML = toV5Html(post?.content || '');
   const videos: DetailVideo[] = [];
   // 3D 공간(매터포트) 임베드는 영상이 아니다 — 따로 모아 「3D 공간」 칸에 둔다.
@@ -59,15 +62,15 @@ export function orderDetail(post: DbPost | null) {
     figure?.querySelector('figcaption')?.remove();
     img.remove();
   });
-  (post?.images || []).forEach(src => { const img = document.createElement('img'); img.src = src; img.alt = post?.title || ''; collect(img); });
+  (post?.images || []).forEach(src => { const img = inert.createElement('img'); img.setAttribute('src', src); img.alt = post?.title || ''; collect(img); });
   const bodyPhotoCount = photos.length;
   const thumbnail = post?.thumbnail;
   const firstVideo = bodyPhotoCount === 0 ? videos.shift() : undefined;
   let hero: HTMLImageElement | undefined;
   if (thumbnail) {
-    const index = photos.findIndex(img => photoKey(img.src) === photoKey(thumbnail));
-    const img = index >= 0 ? photos.splice(index, 1)[0] : document.createElement('img');
-    img.src = thumbnail; img.alt = img.alt || post?.title || '';
+    const index = photos.findIndex(img => photoKey(img.getAttribute('src') || '') === photoKey(thumbnail));
+    const img = index >= 0 ? photos.splice(index, 1)[0] : inert.createElement('img');
+    img.removeAttribute('srcset'); img.setAttribute('src', thumbnail); img.alt = img.alt || post?.title || '';
     if (firstVideo) photos.unshift(img); else hero = img;
   } else if (!firstVideo) hero = photos.shift();
   // Remove empty legacy media wrappers, keeping prose and its relative order.

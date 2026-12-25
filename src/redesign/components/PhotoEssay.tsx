@@ -52,6 +52,18 @@ function arrange(group: HTMLElement) {
   }
 }
 
+/** 칸의 실제 폭을 sizes 에 적는다. 이미 받은 사진은 칸이 커질 때만 고친다(다시 받지 않게). */
+function fitSizes(images: HTMLImageElement[]) {
+  images.forEach(img => {
+    if (!img.srcset) return;
+    const width = Math.ceil((img.closest('figure') || img.parentElement)?.clientWidth || 0);
+    if (width && (!img.complete || width > (parseInt(img.dataset.fit || '0', 10) || 0))) {
+      img.dataset.fit = String(width);
+      img.sizes = `${width}px`;
+    }
+  });
+}
+
 const PhotoEssay: React.FC<Props> = ({ hero, body, lede, photoHtml, imageLayout, title, children }) => {
   const hasProseEnd = React.Children.toArray(children).length > 0;
   const [proseTarget, setProseTarget] = useState<HTMLElement | null>(null);
@@ -103,7 +115,7 @@ const PhotoEssay: React.FC<Props> = ({ hero, body, lede, photoHtml, imageLayout,
       img.addEventListener('error', () => { button.classList.add('photo-unavailable'); button.setAttribute('aria-label', '사진을 불러오지 못했습니다. 크게 보기로 다시 시도'); });
     });
     // Short essays keep one column.
-    if (all.length <= 2) return;
+    if (all.length <= 2) { fitSizes(all); return; }
     // Group only adjacent top-level photographs. Text, video and editor contracts stop a run.
     let group: HTMLElement | null = null;
     Array.from(content.childNodes).forEach(node => {
@@ -116,7 +128,7 @@ const PhotoEssay: React.FC<Props> = ({ hero, body, lede, photoHtml, imageLayout,
     const groups = Array.from(content.querySelectorAll<HTMLElement>('.photo-group'));
     groups.forEach(el => {
       arrange(el);
-      el.querySelectorAll('img').forEach(img => img.addEventListener('load', () => arrange(el)));
+      el.querySelectorAll('img').forEach(img => img.addEventListener('load', () => { arrange(el); fitSizes(Array.from(el.querySelectorAll('img'))); }));
     });
     const observers: ResizeObserver[] = [];
     if (wide && all.length > 2) {
@@ -145,6 +157,7 @@ const PhotoEssay: React.FC<Props> = ({ hero, body, lede, photoHtml, imageLayout,
         observer.observe(prose); observers.push(observer);
       });
     }
+    fitSizes(all);
     return () => observers.forEach(observer => observer.disconnect());
   }, [hero, body, lede, photoHtml, imageLayout, title, wide, hasProseEnd]);
 

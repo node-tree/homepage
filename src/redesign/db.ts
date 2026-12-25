@@ -85,6 +85,13 @@ export function usePosts(kind: Kind): Async<DbPost[]> {
   }, [kind]);
 }
 
+/** 편집용 — 지금 DB 에 있는 글. 목록은 CDN · 브라우저에 몇 분씩 남아 있어 옛 본문을 고치게 될 수 있다. */
+export async function freshPost(kind: Kind, id: string): Promise<DbPost> {
+  const res = await apiOf(kind).getPost(id);
+  if (!res?.success || !res.data) throw new Error(res?.message || '글을 불러오지 못했습니다.');
+  return res.data as DbPost;
+}
+
 /** 페이지 표제(제목·부제) — DB 미응답 시 폴백 문구는 레거시와 동일하게 둔다. */
 export function useHeader(kind: Kind): DbHeader {
   const fallback: DbHeader =

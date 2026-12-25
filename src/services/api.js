@@ -287,6 +287,14 @@ export const workAPI = {
     return data;
   },
 
+  // 글 하나(캐시 없이 — 편집용)
+  getPost: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/work/${id}`, { cache: 'no-store' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || `글을 불러오지 못했습니다 (${response.status})`);
+    return data;
+  },
+
   // 글 수정
   updatePost: async (id, postData) => {
     const response = await fetch(`${API_BASE_URL}/work/${id}`, {
@@ -517,6 +525,14 @@ export const filedAPI = {
     }
     const data = await response.json();
     cacheUtils.remove(CACHE_KEYS.FILED_POSTS);
+    return data;
+  },
+
+  // 글 하나(캐시 없이 — 편집용)
+  getPost: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/filed/${id}`, { cache: 'no-store' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || `글을 불러오지 못했습니다 (${response.status})`);
     return data;
   },
 

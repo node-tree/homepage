@@ -130,7 +130,9 @@ export interface IkBulkMoveResult {
 export interface IkRefItem {
   path: string;
   kind: string;
-  db: { count: number; byCollection: Record<string, number>; refs: { collection: string; _id: string; field: string }[] };
+  db: { count: number; byCollection: Record<string, number>; refs: { collection: string; _id: string; field: string; title?: string }[] };
+  /** 사람이 읽는 자리 이름 — 'ART WORK 〈역류〉' */
+  places?: string[];
   code: { count: number; refs: { file: string; line: number; path: string }[] };
 }
 
@@ -219,6 +221,45 @@ async function requestJson<T>(
     throw new Error(data?.message || `${fallbackMsg} (${res.status})`);
   }
   return data as T;
+}
+
+// fetch 는 올라가는 정도를 알려 주지 않는다 → 진행 표시가 필요할 때만 XHR.
+function postWithProgress(form: FormData, onProgress: (ratio: number) => void): Promise<IkUploadResult> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', IK_UPLOAD_URL);
+    xhr.timeout = 180000;
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(e.loaded / e.total);
+    };
+    xhr.onload = () => {
+      let data: any = null;
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {
+        /* 아래에서 상태 코드로 알린다 */
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && data?.url) resolve(data as IkUploadResult);
+      else reject(new Error(data?.message || `업로드 실패 (${xhr.status})`));
+    };
+    xhr.onerror = () => reject(new Error('연결이 끊겼습니다.'));
+    xhr.ontimeout = () => reject(new Error('시간이 너무 오래 걸려 멈췄습니다.'));
+    xhr.send(form);
+  });
+}
+
+/** 글 사진이 들어갈 자리 — 규칙은 백엔드 lib/postMedia.js 한곳에 있다. */
+export interface IkPostFolder {
+  folder: string;
+  /** names 와 같은 차례의 파일 이름(확장자 없음) */
+  stems: string[];
+}
+
+/** 일괄 지우기 결과 — 쓰는 그림은 지우지 않고 blocked 로 돌아온다. */
+export interface IkBulkDeleteResult {
+  deletedIds: string[];
+  blocked: { fileId: string; name: string; usedIn: string[] }[];
+  message: string;
 }
 
 export const imagekitAdminAPI = {
@@ -318,9 +359,10 @@ export const imagekitAdminAPI = {
       signal,
     });
     await handleAuthErrors(res);
-    if (!res.ok) throw new Error(`삭제 실패 (${res.status})`);
-    const data = await res.json();
-    if (!data.success) throw new Error('삭제 응답이 올바르지 않습니다.');
+    const data = await res.json().catch(() => ({} as any));
+    // 409 = 쓰는 그림이라 막음 — 어디서 쓰는지 서버 말을 그대로 보인다.
+    if (!res.ok || !data.success) throw new Error(data.message || `삭제 실패 (${res.status})`);
+
   },
 
   // 폴더 삭제 (안의 파일/하위폴더까지 모두 재귀 삭제). folderPath 는 body 로 전달.
@@ -346,7 +388,15 @@ export const imagekitAdminAPI = {
   uploadFile: async (
     blob: Blob,
     fileName: string,
-    opts: { folder?: string; useUniqueFileName?: boolean; overwriteFile?: boolean } = {}
+    opts: {
+      folder?: string;
+      useUniqueFileName?: boolean;
+      overwriteFile?: boolean;
+      /** ImageKit 이 받으면서 할 변환(HEIC → JPEG 등) */
+      pre?: string;
+      /** 0~1. 있으면 올라가는 정도를 알려 준다 */
+      onProgress?: (ratio: number) => void;
+    } = {}
   ): Promise<IkUploadResult> => {
     const authParams = await imagekitAdminAPI.getAuthParams();
 
@@ -362,6 +412,8 @@ export const imagekitAdminAPI = {
       form.append('overwriteFile', String(opts.overwriteFile));
     }
     if (opts.folder) form.append('folder', opts.folder);
+    if (opts.pre) form.append('transformation', JSON.stringify({ pre: opts.pre }));
+    if (opts.onProgress) return postWithProgress(form, opts.onProgress);
 
     const res = await fetch(IK_UPLOAD_URL, { method: 'POST', body: form });
     if (!res.ok) {
@@ -429,13 +481,26 @@ export const imagekitAdminAPI = {
   },
 
   // 일괄 삭제 (최대 100개) — ImageKit batch/deleteByFileIds
-  bulkDeleteFiles: async (fileIds: string[], signal?: AbortSignal): Promise<string[]> => {
-    const data = await requestJson<{ successfullyDeletedFileIds?: string[] }>(
-      '/imagekit/files/bulk-delete',
-      { method: 'POST', body: { fileIds }, signal },
-      '일괄 삭제 실패'
+  bulkDeleteFiles: async (fileIds: string[], signal?: AbortSignal): Promise<IkBulkDeleteResult> => {
+    const data = await requestJson<{
+      successfullyDeletedFileIds?: string[];
+      blocked?: IkBulkDeleteResult['blocked'];
+      message?: string;
+    }>('/imagekit/files/bulk-delete', { method: 'POST', body: { fileIds }, signal }, '일괄 삭제 실패');
+    const deletedIds = data.successfullyDeletedFileIds || fileIds;
+    return { deletedIds, blocked: data.blocked || [], message: data.message || `${deletedIds.length}개를 지웠습니다.` };
+  },
+
+  // 글 사진의 폴더와 파일 이름
+  getPostFolder: async (
+    body: { kind: 'work' | 'filed'; title: string; urls: string[]; names?: string[] },
+    signal?: AbortSignal
+  ): Promise<IkPostFolder> => {
+    return await requestJson<IkPostFolder>(
+      '/imagekit/post-folder',
+      { method: 'POST', body, signal },
+      '사진 폴더를 정하지 못했습니다'
     );
-    return data.successfullyDeletedFileIds || fileIds;
   },
 
   // 일괄 이동 — 백엔드가 순차 처리하고 항목별 결과를 한 번에 돌려준다(부분 성공 허용).
