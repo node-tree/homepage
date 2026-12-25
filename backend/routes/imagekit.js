@@ -1,7 +1,6 @@
 // ═══════════════════════════════════════════════════════════════
-// ImageKit 관리자 라우트
-//   · 읽기/업로드서명/폴더생성·삭제(DELETE /file, /folder) 모두 결합 인증 —
-//     사이트 admin 또는 꿈다락 scope 토큰 허용. role:'user' 등 비권한 → 403.
+// 사진 보관함 라우트 — 노드트리(/api/imagekit)와 이소(/api/iso-media)가 같은 코드를 쓴다.
+//   · 계정 · 열쇠 · 들어가는 사람은 lib/ikSpaces.js 한곳에서 정한다.
 //   · private key 는 서버에서만 사용. publicKey/urlEndpoint 는 공개값이므로
 //     프론트 업로드(서명방식)에 필요해 /auth 응답에 함께 내려준다.
 //   · 자체 DB 저장 없음 — ImageKit 미디어 라이브러리가 단일 소스.
@@ -11,13 +10,13 @@ const express = require('express');
 const jwt = require('jsonwebtoken');
 const axios = require('axios');
 const mongoose = require('mongoose');
-const ImageKit = require('imagekit');
 
 const ikRefs = require('../lib/ikRefs');
 const ikRefsDb = require('../lib/ikRefsDb');
 const ikTransfer = require('../lib/ikTransfer');
 const { checkUse, placesOf } = require('../lib/ikDeleteGuard');
 const postMedia = require('../lib/postMedia');
+const { getSpace, secrets, SPACE_KEYS } = require('../lib/ikSpaces');
 const connectDB = require('../db');
 
 const router = express.Router();
@@ -25,74 +24,49 @@ const router = express.Router();
 // ImageKit REST 베이스 — SDK 미지원 엔드포인트(폴더 이름변경)만 직접 호출한다.
 const IK_API_BASE = 'https://api.imagekit.io/v1';
 
-// 환경변수에서만 키 로드(하드코딩 금지). 누락 시 503 으로 명확히 안내.
-const PUBLIC_KEY = process.env.IMAGEKIT_PUBLIC_KEY;
-const PRIVATE_KEY = process.env.IMAGEKIT_PRIVATE_KEY;
-const URL_ENDPOINT = process.env.IMAGEKIT_URL_ENDPOINT;
-
-let imagekit = null;
-if (PUBLIC_KEY && PRIVATE_KEY && URL_ENDPOINT) {
-  imagekit = new ImageKit({
-    publicKey: PUBLIC_KEY,
-    privateKey: PRIVATE_KEY,
-    urlEndpoint: URL_ENDPOINT,
-  });
-} else {
-  console.warn(
-    '⚠️ ImageKit 환경변수(IMAGEKIT_PUBLIC_KEY/IMAGEKIT_PRIVATE_KEY/IMAGEKIT_URL_ENDPOINT) 미설정 — /api/imagekit 비활성'
-  );
-}
-
-// ── 결합 인증 ──────────────────────────────────────────────────
-//   읽기(/list,/usage)·업로드 서명(/auth)·폴더 생성(/folder)은
-//   "사이트 admin" 또는 "꿈다락 scope" 둘 중 하나면 허용한다(ai.js requireAnyAuth 와 동형).
-//   파괴적 삭제(DELETE /file, /folder)도 동일한 결합 인증 뒤에서만 — admin 또는 꿈다락 편집자.
-//   (편집툴/피커가 꿈다락 토큰으로 동작하므로 admin 전용으로 막지 않는다. 공개는 401 차단.)
-//   토큰을 1회 검증해 req.user(사이트)/req.kkumdarak(꿈다락)에 실어 둔다.
-const requireImagekitAccess = (req, res, next) => {
-  const authHeader = req.header('Authorization');
-  if (!authHeader) {
-    return res.status(401).json({ success: false, message: '접근 권한이 없습니다. 토큰이 필요합니다.' });
-  }
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : authHeader;
-  if (!token) {
-    return res.status(401).json({ success: false, message: '토큰이 제공되지 않았습니다.' });
-  }
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    if (decoded && decoded.role === 'admin') {
-      req.user = decoded; // 사이트 admin
-      return next();
-    }
-    if (decoded && decoded.scope === 'kkumdarak') {
-      req.kkumdarak = decoded; // 꿈다락 편집자
-      return next();
-    }
-    // 로그인은 했으나 권한 없음(예: role:'user') → 403.
-    return res.status(403).json({ success: false, message: '관리자 또는 꿈다락 편집 권한이 필요합니다.' });
-  } catch (error) {
-    if (error.name === 'TokenExpiredError') {
-      return res.status(401).json({ success: false, message: '토큰이 만료되었습니다. 다시 로그인해주세요.' });
-    }
-    return res.status(401).json({ success: false, message: '유효하지 않은 토큰입니다.' });
-  }
+// ── 보관함 고르기 ──────────────────────────────────────────────
+//   이 라우터 하나를 두 번 건다(server.js).
+//     app.use('/api/imagekit',  useSpace('nodetree'), router)
+//     app.use('/api/iso-media', useSpace('iso'), router)
+//   아래 라우트는 늘 req.space 의 계정 · 주소 · 기록만 쓴다.
+const useSpace = (key) => (req, res, next) => {
+  req.space = getSpace(key);
+  next();
 };
 
-// 모든 라우트: 결합 인증(읽기·업로드·폴더생성·삭제 모두 admin 또는 꿈다락 편집자).
-router.use(requireImagekitAccess);
-
-// SDK 미초기화(환경변수 누락) 가드
-//   예외: /refs* 는 ImageKit 을 전혀 호출하지 않고 자체 DB 만 읽고 쓴다.
-//   키가 비어 있어도 "어디서 참조 중인지" 조회와 롤백은 동작해야 하므로 통과시킨다.
-const REFS_ONLY = /^\/refs(\/|$)/;
-router.use((req, res, next) => {
-  if (!imagekit && !REFS_ONLY.test(req.path)) {
-    return res.status(503).json({
+// ── 들어가는 사람 ──────────────────────────────────────────────
+//   보관함마다 한 로그인만 받는다. 이소 편집 로그인으로 노드트리 사진을, 노드트리 관리자로
+//   이소 사진을 보거나 지울 수 없다(2026-12-25 작가 「이미지킷도 이소와 완전히 구분되게」).
+const requireSpaceAccess = (req, res, next) => {
+  if (!req.space) return res.status(500).json({ success: false, message: '사진 보관함이 정해지지 않았습니다.' });
+  const authHeader = req.header('Authorization') || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : authHeader;
+  if (!token) return res.status(401).json({ success: false, message: '로그인이 필요합니다.' });
+  let decoded;
+  try {
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (error) {
+    return res.status(401).json({
       success: false,
-      message: 'ImageKit 환경변수가 서버에 설정되지 않았습니다.',
+      message: error.name === 'TokenExpiredError' ? '로그인 시간이 지났습니다. 다시 로그인해 주십시오.' : '유효하지 않은 로그인입니다.',
     });
   }
-  next();
+  if (!decoded || !req.space.admits(decoded)) {
+    return res.status(403).json({ success: false, message: req.space.denied });
+  }
+  req.actor = decoded;
+  return next();
+};
+router.use(requireSpaceAccess);
+
+// 열쇠가 없는 보관함은 여기서 멈춘다. 다른 보관함으로 대신 보내지 않는다.
+//   /refs* 는 ImageKit 을 부르지 않고 우리 DB 만 읽으므로 통과한다.
+const REFS_ONLY = /^\/refs(\/|$)/;
+router.use((req, res, next) => {
+  if (!req.space.ready && !(REFS_ONLY.test(req.path) && req.space.endpoint)) {
+    return res.status(503).json({ success: false, message: req.space.why });
+  }
+  return next();
 });
 
 // DB 를 읽고 쓰는 요청(참조 조회 · 이동 · 이름변경 · 지우기)은 연결부터 기다린다.
@@ -155,9 +129,7 @@ function checkName(raw, label) {
 function safeMessage(error) {
   let msg = (error && (error.message || error.help)) || '';
   msg = String(msg);
-  for (const secret of [PRIVATE_KEY, PUBLIC_KEY]) {
-    if (secret && secret.length > 8) msg = msg.split(secret).join('***');
-  }
+  for (const secret of secrets()) msg = msg.split(secret).join('***');
   return msg;
 }
 
@@ -205,8 +177,8 @@ function pickSort(raw, fallback = 'DESC_CREATED') {
 }
 
 // SDK 미지원 엔드포인트용 Basic 인증 헤더(private key). 응답에 절대 싣지 않는다.
-function ikBasicAuthHeader() {
-  return `Basic ${Buffer.from(`${PRIVATE_KEY}:`).toString('base64')}`;
+function ikBasicAuthHeader(space) {
+  return `Basic ${Buffer.from(`${space.privateKey}:`).toString('base64')}`;
 }
 
 // ═══ DB 참조 자동 치환 ═══════════════════════════════════════════
@@ -221,9 +193,8 @@ function getDb() {
 }
 
 function actorOf(req) {
-  if (req.user) return `admin:${req.user.username || req.user.id || 'unknown'}`;
-  if (req.kkumdarak) return 'kkumdarak';
-  return 'unknown';
+  if (req.space.key === 'iso') return 'iso';
+  return `admin:${req.actor.username || req.actor.id || 'unknown'}`;
 }
 
 /**
@@ -240,7 +211,7 @@ async function updateRefsAfterMove(req, mappings) {
   if (!db) {
     return { updated: false, error: 'DB 에 연결되어 있지 않아 참조를 갱신하지 못했습니다.' };
   }
-  const r = await ikRefsDb.applyMappings(db, mappings, { actor: actorOf(req) });
+  const r = await ikRefsDb.applyMappings(db, mappings, { actor: actorOf(req), space: req.space });
   return {
     updated: true,
     batchId: r.batchId,
@@ -259,12 +230,12 @@ async function updateRefsAfterMove(req, mappings) {
  *   DB 참조를 고치기 전에 실제 파일 이동이 끝났는지 확인하기 위함.
  *   타임아웃이면 false — 호출측이 "작업은 진행 중" 임을 응답에 담는다.
  */
-async function waitForBulkJob(jobId, timeoutMs = 20000, intervalMs = 1200) {
+async function waitForBulkJob(ik, jobId, timeoutMs = 20000, intervalMs = 1200) {
   const started = Date.now();
   while (Date.now() - started < timeoutMs) {
     try {
       // eslint-disable-next-line no-await-in-loop
-      const job = await imagekit.getBulkJobStatus(jobId);
+      const job = await ik.getBulkJobStatus(jobId);
       if (String(job?.status || '').toLowerCase() === 'completed') return true;
     } catch {
       /* 폴링 실패는 무시하고 재시도 — 작업 자체는 ImageKit 에서 계속 진행된다. */
@@ -293,27 +264,28 @@ try {
   console.warn('⚠️ backend/data/ikCodeRefs.json 없음 — 코드 참조 안내가 비활성화됩니다. `node backend/scripts/scanCodeRefs.js` 로 생성하세요.');
 }
 
-/** 경로(파일/폴더)에 걸리는 코드 하드코딩 참조 */
-function codeRefsFor(canon, kind) {
+/** 경로(파일/폴더)에 걸리는 코드 하드코딩 참조. 계정이 다르면 같은 경로라도 남이다. */
+const codeRefsFor = (space) => (canon, kind) => {
   const out = [];
   for (const [p, list] of Object.entries(CODE_REFS.byPath || {})) {
     const hit = kind === 'file' ? p === canon : p === canon || p.startsWith(`${canon}/`);
-    if (hit) out.push(...list.map((l) => ({ ...l, path: p })));
+    if (hit) out.push(...list.filter((l) => l.account === space.accountId).map((l) => ({ ...l, path: p })));
   }
   return out;
-}
+};
 
 // GET /api/imagekit/auth
 //   업로드 서명 파라미터(token, expire, signature) + 공개값(publicKey, urlEndpoint).
 //   private key 는 절대 응답에 포함하지 않는다.
 router.get('/auth', (req, res) => {
   try {
-    const authParams = imagekit.getAuthenticationParameters();
+    const authParams = req.space.ik.getAuthenticationParameters();
     res.json({
       success: true,
       ...authParams, // { token, expire, signature }
-      publicKey: PUBLIC_KEY, // 공개값(프론트 업로드에 필요)
-      urlEndpoint: URL_ENDPOINT, // 공개값
+      publicKey: req.space.publicKey, // 공개값(프론트 업로드에 필요)
+      urlEndpoint: req.space.endpoint,
+      otherEndpoints: SPACE_KEYS.filter((k) => k !== req.space.key).map((k) => getSpace(k).endpoint).filter(Boolean), // 공개값
     });
   } catch (error) {
     console.error('ImageKit 인증 파라미터 생성 오류:', error.message);
@@ -364,7 +336,7 @@ router.get('/list', async (req, res) => {
       options.type = 'all'; // 폴더 탐색 — 폴더 + 파일 함께 반환
     }
 
-    const files = await imagekit.listFiles(options);
+    const files = await req.space.ik.listFiles(options);
     res.json({ success: true, files });
   } catch (error) {
     return sendIkError(res, error, '파일 목록 조회 실패');
@@ -387,7 +359,7 @@ router.get('/folders', async (req, res) => {
       if (p.error) return res.status(400).json({ success: false, message: p.error });
       if (p.path !== '/') options.path = p.path;
     }
-    const rows = await imagekit.listFiles(options);
+    const rows = await req.space.ik.listFiles(options);
     const folders = (rows || [])
       .filter((f) => f && (f.folderPath || f.type === 'folder'))
       .map((f) => ({
@@ -408,7 +380,7 @@ router.get('/file/:fileId', async (req, res) => {
   try {
     const { fileId } = req.params;
     if (!fileId) return res.status(400).json({ success: false, message: 'fileId 가 필요합니다.' });
-    const file = await imagekit.getFileDetails(fileId);
+    const file = await req.space.ik.getFileDetails(fileId);
     res.json({ success: true, file });
   } catch (error) {
     return sendIkError(res, error, '파일 상세 조회 실패');
@@ -432,7 +404,7 @@ router.get('/usage', async (req, res) => {
 
     // eslint-disable-next-line no-constant-condition
     while (true) {
-      const batch = await imagekit.listFiles({
+      const batch = await req.space.ik.listFiles({
         type: 'file',
         limit: PAGE,
         skip,
@@ -468,12 +440,12 @@ router.delete('/file/:fileId', async (req, res) => {
   const { fileId } = req.params;
   let file;
   try {
-    file = await imagekit.getFileDetails(fileId);
+    file = await req.space.ik.getFileDetails(fileId);
   } catch (error) {
     return sendIkError(res, error, '파일을 찾지 못했습니다');
   }
   try {
-    const [use] = await checkUse(getDb(), [{ path: file.filePath, kind: 'file' }], codeRefsFor);
+    const [use] = await checkUse(getDb(), [{ path: file.filePath, kind: 'file' }], codeRefsFor(req.space), req.space);
     if (use.used) {
       return res.status(409).json({
         success: false,
@@ -485,7 +457,7 @@ router.delete('/file/:fileId', async (req, res) => {
     return sendGuardError(res, error);
   }
   try {
-    await imagekit.deleteFile(fileId);
+    await req.space.ik.deleteFile(fileId);
     res.json({ success: true, message: '삭제되었습니다.' });
   } catch (error) {
     console.error('ImageKit deleteFile 오류:', error.message);
@@ -514,7 +486,7 @@ router.delete('/folder', async (req, res) => {
       return res.status(400).json({ success: false, message: '루트 폴더는 삭제할 수 없습니다.' });
     }
     try {
-      const [use] = await checkUse(getDb(), [{ path: norm, kind: 'folder' }], codeRefsFor);
+      const [use] = await checkUse(getDb(), [{ path: norm, kind: 'folder' }], codeRefsFor(req.space), req.space);
       if (use.used) {
         return res.status(409).json({
           success: false,
@@ -525,7 +497,7 @@ router.delete('/folder', async (req, res) => {
     } catch (error) {
       return sendGuardError(res, error);
     }
-    await imagekit.deleteFolder(norm);
+    await req.space.ik.deleteFolder(norm);
     res.json({ success: true, message: '폴더가 삭제되었습니다.', folderPath: norm });
   } catch (error) {
     const msg = error?.message || '';
@@ -565,7 +537,7 @@ router.post('/folder', async (req, res) => {
       return res.status(400).json({ success: false, message: '폴더 이름이 너무 깁니다.' });
     }
 
-    await imagekit.createFolder({ folderName: rawName, parentFolderPath });
+    await req.space.ik.createFolder({ folderName: rawName, parentFolderPath });
     res.json({ success: true, message: '폴더가 생성되었습니다.', folderName: rawName, parentFolderPath });
   } catch (error) {
     const msg = error?.message || '';
@@ -601,9 +573,9 @@ router.post('/refs', async (req, res) => {
     return res.status(503).json({ success: false, message: 'DB 에 연결되어 있지 않습니다.' });
   }
   try {
-    const rows = await ikRefsDb.findRefs(db, paths, { kinds, force: req.body?.force === true });
+    const rows = await ikRefsDb.findRefs(db, paths, { kinds, force: req.body?.force === true, space: req.space });
     const items = rows.map((r) => {
-      const code = codeRefsFor(r.path, r.kind === 'folder' ? 'folder' : 'file');
+      const code = codeRefsFor(req.space)(r.path, r.kind === 'folder' ? 'folder' : 'file');
       return {
         path: r.path,
         kind: r.kind,
@@ -635,6 +607,7 @@ router.get('/refs/logs', async (req, res) => {
     const logs = await ikRefsDb.listLogs(db, {
       limit: parseInt(req.query.limit, 10) || 50,
       batchId: req.query.batchId,
+      space: req.space,
     });
     res.json({ success: true, logs });
   } catch (error) {
@@ -653,7 +626,7 @@ router.post('/refs/rollback', async (req, res) => {
     return res.status(400).json({ success: false, message: 'logId 또는 batchId 가 필요합니다.' });
   }
   try {
-    const r = await ikRefsDb.rollback(db, { logId, batchId });
+    const r = await ikRefsDb.rollback(db, { logId, batchId, space: req.space });
     res.json({
       success: true,
       message: `${r.entries}건의 문서를 치환 이전 상태로 복원했습니다.`,
@@ -682,7 +655,8 @@ router.post('/file/move', async (req, res) => {
 
   try {
     const r = await ikTransfer.transferFile({
-      ik: imagekit,
+      ik: req.space.ik,
+      space: req.space,
       db: getDb(),
       sourceFilePath: src.path,
       fileId: typeof req.body?.fileId === 'string' ? req.body.fileId : null,
@@ -707,7 +681,8 @@ router.post('/file/copy', async (req, res) => {
 
   try {
     const r = await ikTransfer.transferFile({
-      ik: imagekit,
+      ik: req.space.ik,
+      space: req.space,
       db: getDb(),
       sourceFilePath: src.path,
       fileId: typeof req.body?.fileId === 'string' ? req.body.fileId : null,
@@ -735,7 +710,7 @@ router.put('/file/rename', async (req, res) => {
     return res.status(400).json({ success: false, message: '기존 이름과 동일합니다.' });
   }
   try {
-    const result = await imagekit.renameFile({
+    const result = await req.space.ik.renameFile({
       filePath: src.path,
       newFileName: nm.name,
       purgeCache: req.body?.purgeCache === true,
@@ -746,7 +721,7 @@ router.put('/file/rename', async (req, res) => {
       refs = await updateRefsAfterMove(req, mappings);
     } catch (dbErr) {
       const comp = await compensate(() =>
-        imagekit.renameFile({ filePath: mappings[0].to, newFileName: currentName })
+        req.space.ik.renameFile({ filePath: mappings[0].to, newFileName: currentName })
       );
       return res.status(500).json({
         success: false,
@@ -783,9 +758,9 @@ router.post('/files/bulk-delete', async (req, res) => {
     const files = [];
     for (let i = 0; i < ids.length; i += 10) {
       // eslint-disable-next-line no-await-in-loop
-      files.push(...(await Promise.all(ids.slice(i, i + 10).map((id) => imagekit.getFileDetails(id)))));
+      files.push(...(await Promise.all(ids.slice(i, i + 10).map((id) => req.space.ik.getFileDetails(id)))));
     }
-    const uses = await checkUse(getDb(), files.map((f) => ({ path: f.filePath, kind: 'file' })), codeRefsFor);
+    const uses = await checkUse(getDb(), files.map((f) => ({ path: f.filePath, kind: 'file' })), codeRefsFor(req.space), req.space);
     free = files.filter((_, i) => !uses[i].used).map((f) => f.fileId);
     blocked = files
       .map((f, i) => ({ fileId: f.fileId, name: f.name, usedIn: uses[i].places, used: uses[i].used }))
@@ -802,7 +777,7 @@ router.post('/files/bulk-delete', async (req, res) => {
     });
   }
   try {
-    const result = await imagekit.bulkDeleteFiles(free);
+    const result = await req.space.ik.bulkDeleteFiles(free);
     res.json({
       success: true,
       message: blocked.length
@@ -862,7 +837,8 @@ router.post('/files/bulk-move', async (req, res) => {
     try {
       // eslint-disable-next-line no-await-in-loop
       const r = await ikTransfer.transferFile({
-        ik: imagekit,
+        ik: req.space.ik,
+        space: req.space,
         db,
         sourceFilePath: src.path,
         fileId: item.fileId,
@@ -928,11 +904,11 @@ router.post('/folder/move', async (req, res) => {
     return res.status(400).json({ success: false, message: '이미 해당 위치에 있는 폴더입니다.' });
   }
   try {
-    const result = await imagekit.moveFolder({ sourceFolderPath: src.path, destinationPath: dst.path });
+    const result = await req.space.ik.moveFolder({ sourceFolderPath: src.path, destinationPath: dst.path });
     const jobId = (result && result.jobId) || null;
     // 비동기 작업이라 완료를 기다렸다가 DB 를 고쳐야 한다.
     // 시간 내 완료를 못 봐도 참조는 갱신하되(작업은 서버에서 계속 진행) 그 사실을 알린다.
-    const jobCompleted = jobId ? await waitForBulkJob(jobId) : true;
+    const jobCompleted = jobId ? await waitForBulkJob(req.space.ik, jobId) : true;
     const mappings = [ikRefs.folderMoveMapping(src.path, dst.path)];
     let refs;
     try {
@@ -976,12 +952,12 @@ router.post('/folder/rename', async (req, res) => {
         purgeCache: req.body?.purgeCache === true,
       },
       {
-        headers: { Authorization: ikBasicAuthHeader(), 'Content-Type': 'application/json' },
+        headers: { Authorization: ikBasicAuthHeader(req.space), 'Content-Type': 'application/json' },
         timeout: 20000,
       }
     );
     const jobId = (data && data.jobId) || null;
-    const jobCompleted = jobId ? await waitForBulkJob(jobId) : true;
+    const jobCompleted = jobId ? await waitForBulkJob(req.space.ik, jobId) : true;
     const mappings = [ikRefs.folderRenameMapping(src.path, nm.name)];
     let refs;
     try {
@@ -1029,7 +1005,7 @@ router.post('/purge', async (req, res) => {
   }
   // 쿼리(?tr=…)는 떼고 원본 경로만 퍼지한다 — 변환본은 원본 퍼지에 따라 갱신된다.
   const base = raw.split('?')[0].split('#')[0];
-  const endpoint = String(URL_ENDPOINT || '').replace(/\/+$/, '');
+  const { endpoint } = req.space;
   if (!endpoint || !base.startsWith(`${endpoint}/`)) {
     return res.status(400).json({
       success: false,
@@ -1037,7 +1013,7 @@ router.post('/purge', async (req, res) => {
     });
   }
   try {
-    const result = await imagekit.purgeCache(base);
+    const result = await req.space.ik.purgeCache(base);
     res.json({
       success: true,
       message: 'CDN 캐시 퍼지를 요청했습니다.',
@@ -1056,7 +1032,7 @@ router.get('/purge/:requestId', async (req, res) => {
     return res.status(400).json({ success: false, message: '유효하지 않은 requestId 입니다.' });
   }
   try {
-    const status = await imagekit.getPurgeCacheStatus(requestId);
+    const status = await req.space.ik.getPurgeCacheStatus(requestId);
     res.json({ success: true, status });
   } catch (error) {
     return sendIkError(res, error, '퍼지 상태 조회 실패');
@@ -1071,7 +1047,7 @@ router.get('/bulk-job/:jobId', async (req, res) => {
     return res.status(400).json({ success: false, message: '유효하지 않은 jobId 입니다.' });
   }
   try {
-    const job = await imagekit.getBulkJobStatus(jobId);
+    const job = await req.space.ik.getBulkJobStatus(jobId);
     res.json({ success: true, job });
   } catch (error) {
     return sendIkError(res, error, '작업 상태 조회 실패');
@@ -1079,3 +1055,4 @@ router.get('/bulk-job/:jobId', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.useSpace = useSpace;

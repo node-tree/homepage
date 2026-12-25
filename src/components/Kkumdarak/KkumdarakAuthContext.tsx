@@ -6,6 +6,7 @@ import React, {
   useState,
 } from 'react';
 import { villageDiaryAPI } from '../../services/api';
+import { ISO_SPACE, MediaSpaceProvider } from '../../contexts/MediaSpaceContext';
 
 // ═══════════════════════════════════════════════════════════════
 // 꿈다락 편집 인증 — 최상위 공유 컨텍스트
@@ -88,7 +89,8 @@ export const KkumdarakAuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   return (
     <KkumdarakAuthContext.Provider value={value}>
-      {children}
+      {/* 이소 화면의 사진 고르기 · 올리기는 모두 이소 보관함만 본다 */}
+      <MediaSpaceProvider space={ISO_SPACE}>{children}</MediaSpaceProvider>
 
       {/* ── 비밀번호 입력 모달 (꿈다락 전체 공통, 1회 렌더) ── */}
       {open && (

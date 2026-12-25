@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const VillageDiary = require('../models/VillageDiary');
+const { isoPhotosOnly } = require('../lib/ownPhotos');
 
 const router = express.Router();
 
@@ -103,7 +104,7 @@ router.get('/', async (req, res) => {
 //   req.body = 오버라이드 객체 { [programId]: DiaryCardData[] } (raw).
 //   싱글톤 upsert 후 저장된 data 반환.
 //   findOneAndUpdate 는 pre('save') 를 발화하지 않으므로 updatedAt 을 $set 으로 명시한다.
-router.put('/', requireKkumdarakAuth, async (req, res) => {
+router.put('/', requireKkumdarakAuth, isoPhotosOnly(VillageDiary), async (req, res) => {
   try {
     await ensureDBConnection();
 

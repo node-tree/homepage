@@ -6,6 +6,7 @@ import {
   type NewsArticle,
 } from './newsData';
 import ImageKitPicker from '../../editor/ImageKitPicker';
+import { ISO_FOLDERS } from '../isoPhotos';
 import { ikUrl } from '../../../utils/ikUrl';
 
 // ═══════════════════════════════════════════════════════════════
@@ -272,6 +273,7 @@ const ArticlesEditor: React.FC<ArticlesEditorProps> = ({
       <ImageKitPicker
         open={pickerForIdx !== null}
         title="기사 대표 이미지 선택"
+        homeFolder={ISO_FOLDERS.news}
         onClose={() => setPickerForIdx(null)}
         onSelect={(urls) => {
           if (pickerForIdx !== null && urls && urls.length) {

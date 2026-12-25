@@ -12,7 +12,8 @@
 // ═══════════════════════════════════════════════════════════════
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { imagekitAdminAPI, IkFileDetail } from '../../services/imagekitAdminApi';
+import type { IkFileDetail } from '../../services/imagekitAdminApi';
+import { useMediaSpace } from '../../contexts/MediaSpaceContext';
 import {
   DEFAULT_TRANSFORM,
   IkFlip,
@@ -67,6 +68,7 @@ export interface ImageEditPanelProps {
 }
 
 const ImageEditPanel: React.FC<ImageEditPanelProps> = ({ file, onCopy, copiedUrl, onSaved }) => {
+  const { api } = useMediaSpace();
   const [mode, setMode] = useState<'url' | 'pixel'>('url');
 
   // ── ① 비파괴(URL 변환) ─────────────────────────────────────
@@ -206,7 +208,7 @@ const ImageEditPanel: React.FC<ImageEditPanelProps> = ({ file, onCopy, copiedUrl
       });
       const folder = parentPath(file.filePath) || '/';
       // 같은 폴더 + 같은 파일명 + overwrite → URL 유지
-      await imagekitAdminAPI.uploadFile(res.blob, file.name, {
+      await api.uploadFile(res.blob, file.name, {
         folder,
         useUniqueFileName: false,
         overwriteFile: true,
@@ -214,7 +216,7 @@ const ImageEditPanel: React.FC<ImageEditPanelProps> = ({ file, onCopy, copiedUrl
       // 덮어썼으므로 URL 은 그대로다 → CDN 캐시를 비우지 않으면 옛 이미지가 계속 나온다.
       let purgeNote = '';
       try {
-        const p = await imagekitAdminAPI.purgeCache(file.url.split('?')[0]);
+        const p = await api.purgeCache(file.url.split('?')[0]);
         purgeNote = p.requestId ? ` · CDN 퍼지 요청됨(${p.requestId})` : ' · CDN 퍼지 요청됨';
       } catch (e: any) {
         purgeNote = ` · ⚠️ CDN 퍼지 실패(${e?.message || '알 수 없음'}) — 반영이 늦을 수 있습니다`;
@@ -228,7 +230,7 @@ const ImageEditPanel: React.FC<ImageEditPanelProps> = ({ file, onCopy, copiedUrl
     } finally {
       setSaving(false);
     }
-  }, [saving, effectiveOps, file.name, file.filePath, file.url, onSaved]);
+  }, [api, saving, effectiveOps, file.name, file.filePath, file.url, onSaved]);
 
   const boxAspect = useMemo(() => {
     if (!srcSize) return 1;

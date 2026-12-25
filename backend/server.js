@@ -124,19 +124,20 @@ const kkumdarakBudgetRoutes = require('./routes/kkumdarakBudget');
 const kkumdarakSettingsRoutes = require('./routes/kkumdarakSettings');
 const signalMapRoutes = require('./routes/signalMap');
 const imagekitRoutes = require('./routes/imagekit');
+const { nodetreePhotosOnly } = require('./lib/ownPhotos');
 const aiRoutes = require('./routes/ai');
 
 // 본문 파서는 라우터별로 명시 적용(위 jsonSmall/jsonContent/jsonUpload 참조)
 app.use('/api/auth', jsonSmall, authRoutes);
-app.use('/api/work', jsonContent, workRoutes);
-app.use('/api/about', jsonContent, aboutRoutes);
-app.use('/api/filed', jsonContent, filedRoutes);
-app.use('/api/cv', jsonContent, cvRouter);
-app.use('/api/human', jsonContent, humanRoutes);
+app.use('/api/work', jsonContent, nodetreePhotosOnly, workRoutes);
+app.use('/api/about', jsonContent, nodetreePhotosOnly, aboutRoutes);
+app.use('/api/filed', jsonContent, nodetreePhotosOnly, filedRoutes);
+app.use('/api/cv', jsonContent, nodetreePhotosOnly, cvRouter);
+app.use('/api/human', jsonContent, nodetreePhotosOnly, humanRoutes);
 app.use('/api/contact', jsonSmall, contactRoutes);
-app.use('/api/home', jsonUpload, homeRoutes);              // 배경 이미지 base64
+app.use('/api/home', jsonUpload, nodetreePhotosOnly, homeRoutes);              // 배경 이미지 base64
 app.use('/api/guestbook', jsonSmall, guestbookRoutes);
-app.use('/api/saengsanso', jsonUpload, saengsansoRoutes);  // 이미지 base64
+app.use('/api/saengsanso', jsonUpload, nodetreePhotosOnly, saengsansoRoutes);  // 이미지 base64
 app.use('/api/team-event', jsonSmall, teamEventRoutes);
 app.use('/api/ocean', jsonSmall, oceanRoutes);
 app.use('/api/village-diary', jsonContent, villageDiaryRoutes);
@@ -144,7 +145,8 @@ app.use('/api/village-news', jsonContent, villageNewsRoutes);
 app.use('/api/kkumdarak', jsonUpload, kkumdarakBudgetRoutes);  // 증빙 base64 + 서식 사진
 app.use('/api/kkumdarak-settings', jsonContent, kkumdarakSettingsRoutes);
 app.use('/api/signal-map-content', jsonContent, signalMapRoutes);
-app.use('/api/imagekit', jsonSmall, imagekitRoutes);
+app.use('/api/imagekit', jsonSmall, imagekitRoutes.useSpace('nodetree'), imagekitRoutes);   // 노드트리 사진 보관함
+app.use('/api/iso-media', jsonSmall, imagekitRoutes.useSpace('iso'), imagekitRoutes);       // 이소 사진 보관함
 app.use('/api/ai', jsonContent, aiRoutes);
 
 // 그 외 경로(루트·디버그)는 기본 100kb

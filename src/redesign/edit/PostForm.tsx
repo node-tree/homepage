@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext';
 import Editor2, { Editor2Handle } from '../editor2/Editor2';
 import ImageKitPicker from '../../components/editor/ImageKitPicker';
-import { imagekitAdminAPI } from '../../services/imagekitAdminApi';
+import { nodetreeMediaAPI } from '../../services/imagekitAdminApi';
 import NtPage from '../components/NtPage';
 import { State } from '../components/bits';
 import { DbPost, Kind, freshPost } from '../db';
@@ -135,7 +135,7 @@ const PostFormInner: React.FC<PostFormProps & { id?: string }> = ({ kind, base, 
   };
   const findFolder = useCallback(async () => {
     try {
-      setHomeFolder((await imagekitAdminAPI.getPostFolder(target())).folder);
+      setHomeFolder((await nodetreeMediaAPI.getPostFolder(target())).folder);
     } catch {
       /* 못 정하면 보관함은 마지막에 본 폴더에서 열린다 */
     }

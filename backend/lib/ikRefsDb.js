@@ -11,16 +11,17 @@
 // ═══════════════════════════════════════════════════════════════
 
 const { buildMapper, replaceDeep, scanDeep, canonPath, invertMappings } = require('./ikRefs');
+const { getSpace, LOGS, MOVES_COLLECTION } = require('./ikSpaces');
 
 const LOG_COLLECTION = 'imagekit_ref_log';
 /** 개발/검증 전용 임시 컬렉션 — 운영 데이터가 아니므로 스캔 대상에서 뺀다. */
 const TEST_COLLECTION = 'imagekit_ref_test';
 const INDEX_TTL_MS = 60_000;
 
-let indexCache = null; // { at, byPath: Map<canon, ref[]>, stats }
+const indexCache = new Map(); // 계정 주소 → { at, byPath: Map<canon, ref[]>, stats }
 
 function isScannable(name) {
-  return !name.startsWith('system.') && name !== LOG_COLLECTION;
+  return !name.startsWith('system.') && !LOGS.includes(name) && name !== MOVES_COLLECTION;
 }
 
 /**
@@ -54,7 +55,7 @@ async function listScannableCollections(db, { includeTest = false } = {}) {
  * 전수 스캔 → canonical 경로별 참조 인덱스.
  *   반환: { byPath: Map<string, [{collection,_id,field,url}]>, stats:{collections,docs,refs,uniquePaths} }
  */
-async function buildRefIndex(db, { includeTest = false } = {}) {
+async function buildRefIndex(db, { includeTest = false, space = getSpace('nodetree') } = {}) {
   const names = await listScannableCollections(db, { includeTest });
   const byPath = new Map();
   let docs = 0;
@@ -70,7 +71,7 @@ async function buildRefIndex(db, { includeTest = false } = {}) {
         const list = byPath.get(r.path) || [];
         list.push({ collection: name, _id: String(doc._id), field: r.field, url: r.url, title: nearestTitle(doc, r.field) });
         byPath.set(r.path, list);
-      });
+      }, space.endpoint);
     }
   }
   return {
@@ -80,15 +81,16 @@ async function buildRefIndex(db, { includeTest = false } = {}) {
 }
 
 /** 캐시된 인덱스(60초). force 로 무효화. */
-async function getRefIndex(db, { force = false, includeTest = false } = {}) {
-  if (!force && indexCache && Date.now() - indexCache.at < INDEX_TTL_MS) return indexCache;
-  const built = await buildRefIndex(db, { includeTest });
-  indexCache = { at: Date.now(), ...built };
-  return indexCache;
+async function getRefIndex(db, { force = false, includeTest = false, space = getSpace('nodetree') } = {}) {
+  const hit = indexCache.get(space.endpoint);
+  if (!force && hit && Date.now() - hit.at < INDEX_TTL_MS) return hit;
+  const built = { at: Date.now(), ...(await buildRefIndex(db, { includeTest, space })) };
+  indexCache.set(space.endpoint, built);
+  return built;
 }
 
 function invalidateRefIndex() {
-  indexCache = null;
+  indexCache.clear();
 }
 
 /**
@@ -96,8 +98,8 @@ function invalidateRefIndex() {
  *   paths 는 파일 경로 또는 폴더 경로. 폴더면 그 하위 전체를 합산한다.
  *   반환: [{ path, kind, count, refs:[{collection,_id,field}], byCollection:{col:n} }]
  */
-async function findRefs(db, paths, { kinds = {}, force = false } = {}) {
-  const idx = await getRefIndex(db, { force });
+async function findRefs(db, paths, { kinds = {}, force = false, space } = {}) {
+  const idx = await getRefIndex(db, { force, space });
   const out = [];
   for (const raw of paths || []) {
     const p = canonPath(raw);
@@ -131,11 +133,15 @@ async function findRefs(db, paths, { kinds = {}, force = false } = {}) {
  *   opts.dryRun  : true 면 쓰지 않고 영향 문서/건수만 계산
  *   opts.batchId : 롤백 단위 식별자(미지정 시 생성)
  *   opts.actor   : 누가 실행했는지(감사 로그)
- *   opts.only    : 특정 컬렉션만(테스트용)
+ *   opts.only    : 특정 컬렉션만(테스트 · 이소 이사)
+ *   opts.space   : 어느 보관함의 주소인지(기본 노드트리). 기록도 그 보관함 것에 남는다.
+ *   opts.endpointTo : 다른 계정 주소로 바꿔 쓸 때 그 계정 주소(이소 이사)
  *   반환: { batchId, dryRun, refsUpdated:{col:n}, documents, logIds, failures:[] }
  */
 async function applyMappings(db, mappings, opts = {}) {
   const { dryRun = false, actor = 'unknown', only = null, includeTest = false } = opts;
+  const space = opts.space || getSpace('nodetree');
+  const endpointTo = opts.endpointTo || space.endpoint;
   const batchId = opts.batchId || `ikref_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const mapper = buildMapper(mappings);
   const names = only
@@ -151,30 +157,46 @@ async function applyMappings(db, mappings, opts = {}) {
     const col = db.collection(name);
     const cursor = col.find({});
     // eslint-disable-next-line no-await-in-loop
-    for await (const doc of cursor) {
-      const r = replaceDeep(doc, mapper);
+    for await (const found of cursor) {
+      let doc = found;
+      let r = replaceDeep(doc, mapper, space.endpoint, endpointTo);
       if (!r.count) continue;
       documents += 1;
       refsUpdated[name] = (refsUpdated[name] || 0) + r.count;
       if (dryRun) continue;
       try {
-        // 원본 전체를 먼저 보존 → 그 다음 교체(순서 뒤바뀌면 복구 불가)
-        // eslint-disable-next-line no-await-in-loop
-        const logRes = await db.collection(LOG_COLLECTION).insertOne({
-          ts: new Date(),
-          batchId,
-          actor,
-          collection: name,
-          docId: doc._id,
-          before: doc,
-          mapping: mappings,
-          hits: r.hits,
-        });
-        logIds.push(String(logRes.insertedId));
-        // eslint-disable-next-line no-await-in-loop
-        await col.replaceOne({ _id: doc._id }, r.value);
+        for (let tries = 1; doc && r.count; tries += 1) {
+          // 원본 전체를 먼저 보존 → 그 다음 교체(순서 뒤바뀌면 복구 불가)
+          // eslint-disable-next-line no-await-in-loop
+          const logRes = await db.collection(space.log).insertOne({
+            ts: new Date(),
+            batchId,
+            actor,
+            collection: name,
+            docId: doc._id,
+            before: doc,
+            mapping: mappings,
+            hits: r.hits,
+          });
+          // 읽은 뒤 누가 저장했으면 덮지 않는다(그 저장이 사라진다). 다시 읽어 바꾼다.
+          // eslint-disable-next-line no-await-in-loop
+          const done = await col.replaceOne(
+            { _id: doc._id, ...(doc.updatedAt ? { updatedAt: doc.updatedAt } : {}) },
+            r.value
+          );
+          if (done.matchedCount > 0) {
+            logIds.push(String(logRes.insertedId));
+            break;
+          }
+          // eslint-disable-next-line no-await-in-loop
+          await db.collection(space.log).deleteOne({ _id: logRes.insertedId });
+          if (tries >= 4) throw new Error('다른 곳에서 계속 저장하고 있어 주소를 바꾸지 못했습니다.');
+          // eslint-disable-next-line no-await-in-loop
+          doc = await col.findOne({ _id: found._id });
+          if (doc) r = replaceDeep(doc, mapper, space.endpoint, endpointTo);
+        }
       } catch (e) {
-        failures.push({ collection: name, _id: String(doc._id), error: e.message });
+        failures.push({ collection: name, _id: String(found._id), error: e.message });
       }
     }
   }
@@ -187,9 +209,9 @@ async function applyMappings(db, mappings, opts = {}) {
  * 로그 1건 또는 배치 전체를 되돌린다(원본 문서로 replaceOne).
  *   이미 되돌린 로그는 건너뛴다.
  */
-async function rollback(db, { logId, batchId }) {
+async function rollback(db, { logId, batchId, space = getSpace('nodetree') }) {
   const { ObjectId } = require('mongodb');
-  const log = db.collection(LOG_COLLECTION);
+  const log = db.collection(space.log);
   const query = {};
   if (logId) {
     try {
@@ -234,10 +256,10 @@ async function rollback(db, { logId, batchId }) {
 }
 
 /** 최근 로그 목록(롤백 UI/CLI 용) */
-async function listLogs(db, { limit = 50, batchId } = {}) {
+async function listLogs(db, { limit = 50, batchId, space = getSpace('nodetree') } = {}) {
   const q = batchId ? { batchId: String(batchId) } : {};
   const rows = await db
-    .collection(LOG_COLLECTION)
+    .collection(space.log)
     .find(q, { projection: { before: 0 } })
     .sort({ ts: -1 })
     .limit(Math.min(200, Math.max(1, limit)))

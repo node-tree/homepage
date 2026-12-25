@@ -48,9 +48,10 @@ function sentence(places) {
 /**
  * 지워도 되는지 확인한다.
  *   targets: [{ path, kind:'file'|'folder' }], codeRefsFor(canon, kind) → [{file,line}]
+ *   space: 어느 보관함의 파일인지(기본 노드트리)
  *   반환: [{ path, used, places, summary }] — 순서는 targets 그대로. DB 를 못 읽으면 예외.
  */
-async function checkUse(db, targets, codeRefsFor = () => []) {
+async function checkUse(db, targets, codeRefsFor = () => [], space = undefined) {
   if (!db) {
     const err = new Error('쓰는 곳을 확인하지 못해 지우지 않았습니다. 잠시 뒤 다시 해 주십시오.');
     err.status = 503;
@@ -60,7 +61,7 @@ async function checkUse(db, targets, codeRefsFor = () => []) {
   targets.forEach((t) => {
     kinds[t.path] = t.kind;
   });
-  const rows = await ikRefsDb.findRefs(db, targets.map((t) => t.path), { kinds, force: true });
+  const rows = await ikRefsDb.findRefs(db, targets.map((t) => t.path), { kinds, force: true, space });
   return rows.map((r, i) => {
     const code = codeRefsFor(r.path, targets[i].kind);
     const places = placesOf(r.refs, code);

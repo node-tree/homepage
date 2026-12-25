@@ -1,4 +1,4 @@
-import { imagekitAdminAPI } from '../../services/imagekitAdminApi';
+import { nodetreeMediaAPI } from '../../services/imagekitAdminApi';
 import { isImageFile, prepareImageForUpload } from '../../utils/imageResize';
 
 /**
@@ -7,7 +7,7 @@ import { isImageFile, prepareImageForUpload } from '../../utils/imageResize';
  */
 export async function uploadImage(file: File, folder = '/site'): Promise<string> {
   const ready = await prepareImageForUpload(file);
-  const result: { url: string } = await imagekitAdminAPI.uploadFile(ready.blob, ready.fileName, {
+  const result: { url: string } = await nodetreeMediaAPI.uploadFile(ready.blob, ready.fileName, {
     folder,
     useUniqueFileName: true,
     pre: ready.pre,

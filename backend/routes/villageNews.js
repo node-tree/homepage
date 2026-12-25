@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const VillageNews = require('../models/VillageNews');
+const { isoPhotosOnly } = require('../lib/ownPhotos');
 
 const router = express.Router();
 
@@ -74,7 +75,7 @@ router.get('/', async (req, res) => {
 //   프론트가 read-merge-write 로 다른 호를 보존한 전체 객체를 보낸다.
 //   싱글톤 upsert 후 저장된 data 반환.
 //   findOneAndUpdate 는 pre('save') 를 발화하지 않으므로 updatedAt 을 $set 으로 명시한다.
-router.put('/', requireKkumdarakAuth, async (req, res) => {
+router.put('/', requireKkumdarakAuth, isoPhotosOnly(VillageNews), async (req, res) => {
   try {
     await ensureDBConnection();
 

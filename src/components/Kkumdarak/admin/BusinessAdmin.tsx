@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import './businessAdmin.css';
 import './ledgerMonitor.css';
 import './formsView.css';
@@ -10,6 +10,8 @@ import FormsView from './FormsView';
 import ChecklistView from './ChecklistView';
 import EvidenceLibrary from './EvidenceLibrary';
 
+const MediaLibrary = lazy(() => import('../../MediaAdmin').then((m) => ({ default: m.MediaLibrary })));
+
 // ═══════════════════════════════════════════════════════════════
 // 꿈다락 사업관리 셸 — 로그인(kkumdarak scope) 전용.
 //   이 컴포넌트는 KkumdarakAuthProvider 의 자식이므로 useKkumdarakAuth() 가
@@ -19,7 +21,7 @@ import EvidenceLibrary from './EvidenceLibrary';
 //   → 한 탭의 쓰기 결과가 다른 탭 복귀 시 즉시 반영(별도 invalidate 불필요).
 // ═══════════════════════════════════════════════════════════════
 
-type AdminTab = 'budget' | 'ledger' | 'evidence' | 'dashboard' | 'forms' | 'personnel' | 'settlement';
+type AdminTab = 'budget' | 'ledger' | 'evidence' | 'dashboard' | 'forms' | 'personnel' | 'settlement' | 'photos';
 
 const TABS: { id: AdminTab; label: string; ready: boolean }[] = [
   { id: 'budget', label: '비목 현황', ready: true },
@@ -29,6 +31,7 @@ const TABS: { id: AdminTab; label: string; ready: boolean }[] = [
   { id: 'forms', label: '문서/서식', ready: true },
   { id: 'personnel', label: '인건비·4대보험', ready: true },
   { id: 'settlement', label: '정산', ready: true },
+  { id: 'photos', label: '사진', ready: true },
 ];
 
 // ── 백엔드 GET /api/kkumdarak/budget/summary 응답 타입 ──
@@ -475,8 +478,12 @@ const BudgetView: React.FC = () => {
 };
 
 const BusinessAdmin: React.FC = () => {
-  const { authed, requestLogin } = useKkumdarakAuth();
+  const { authed, requestLogin, logout } = useKkumdarakAuth();
   const [tab, setTab] = useState<AdminTab>('budget');
+  const loginAgain = useCallback(() => {
+    logout();
+    requestLogin();
+  }, [logout, requestLogin]);
 
   // 셸 자체 로그인 게이트 (renderSection 은 default 컨텍스트라 여기서 가드)
   if (!authed) {
@@ -522,6 +529,11 @@ const BusinessAdmin: React.FC = () => {
         {tab === 'forms' && <FormsView />}
         {tab === 'personnel' && <ChecklistView kind="personnel" />}
         {tab === 'settlement' && <ChecklistView kind="settlement" />}
+        {tab === 'photos' && (
+          <Suspense fallback={<div className="kd-admin-state">불러오는 중…</div>}>
+            <MediaLibrary goLogin={loginAgain} />
+          </Suspense>
+        )}
       </div>
     </section>
   );

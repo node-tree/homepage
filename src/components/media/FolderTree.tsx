@@ -8,15 +8,18 @@
 // ═══════════════════════════════════════════════════════════════
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { imagekitAdminAPI, IkFolder } from '../../services/imagekitAdminApi';
+import type { IkFolder } from '../../services/imagekitAdminApi';
+import { MediaSpace, useMediaSpace } from '../../contexts/MediaSpaceContext';
 import { isInside, normalizePath, parentPath } from '../../utils/ikPath';
 
-// ── 모듈 캐시: path → { at, folders } ──────────────────────────
+// ── 모듈 캐시: 보관함 → path → { at, folders } ─────────────────
 const CACHE_TTL = 60_000;
-const cache = new Map<string, { at: number; folders: IkFolder[] }>();
+type FolderCache = Map<string, { at: number; folders: IkFolder[] }>;
+const caches: Record<MediaSpace['key'], FolderCache> = { nodetree: new Map(), iso: new Map() };
 
 /** 캐시 무효화 — 폴더 생성/삭제/이동 후 호출한다. */
-export function invalidateFolderCache(path?: string): void {
+export function invalidateFolderCache(space: MediaSpace['key'], path?: string): void {
+  const cache = caches[space];
   if (!path) {
     cache.clear();
     return;
@@ -28,17 +31,18 @@ export function invalidateFolderCache(path?: string): void {
 }
 
 /** 캐시에 남아 있는 모든 폴더 경로(자동완성·폴더 검색 보조). */
-export function cachedFolderPaths(): string[] {
+export function cachedFolderPaths(space: MediaSpace['key']): string[] {
   const out = new Set<string>();
-  cache.forEach((v) => v.folders.forEach((f) => f.folderPath && out.add(normalizePath(f.folderPath))));
+  caches[space].forEach((v) => v.folders.forEach((f) => f.folderPath && out.add(normalizePath(f.folderPath))));
   return Array.from(out);
 }
 
-async function fetchChildren(path: string): Promise<IkFolder[]> {
+async function fetchChildren({ key, api }: MediaSpace, path: string): Promise<IkFolder[]> {
+  const cache = caches[key];
   const norm = normalizePath(path);
   const hit = cache.get(norm);
   if (hit && Date.now() - hit.at < CACHE_TTL) return hit.folders;
-  const folders = await imagekitAdminAPI.listFolders({ path: norm === '/' ? undefined : norm });
+  const folders = await api.listFolders({ path: norm === '/' ? undefined : norm });
   cache.set(norm, { at: Date.now(), folders });
   return folders;
 }
@@ -161,6 +165,7 @@ const FolderTree: React.FC<FolderTreeProps> = ({
   refreshKey = 0,
   className = '',
 }) => {
+  const space = useMediaSpace();
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(['/']));
   const [childrenMap, setChildrenMap] = useState<Record<string, IkFolder[]>>({});
   const [loadingSet, setLoadingSet] = useState<Set<string>>(() => new Set());
@@ -168,6 +173,7 @@ const FolderTree: React.FC<FolderTreeProps> = ({
 
   const ensureChildren = useCallback(async (path: string, force = false) => {
     const norm = normalizePath(path);
+    const cache = caches[space.key];
     if (!force) {
       const hit = cache.get(norm);
       if (hit && Date.now() - hit.at < CACHE_TTL) {
@@ -179,7 +185,7 @@ const FolderTree: React.FC<FolderTreeProps> = ({
     }
     setLoadingSet((s) => new Set(s).add(norm));
     try {
-      const folders = await fetchChildren(norm);
+      const folders = await fetchChildren(space, norm);
       setChildrenMap((m) => ({ ...m, [norm]: folders }));
       setError(null);
     } catch (e: any) {
@@ -191,7 +197,7 @@ const FolderTree: React.FC<FolderTreeProps> = ({
         return next;
       });
     }
-  }, []);
+  }, [space]);
 
   // 현재 경로의 조상들을 자동으로 펼쳐 위치를 드러낸다.
   useEffect(() => {

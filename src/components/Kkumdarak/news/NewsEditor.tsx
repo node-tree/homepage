@@ -7,6 +7,7 @@ import {
   type NewsStatus,
 } from './newsData';
 import ImageKitPicker from '../../editor/ImageKitPicker';
+import { ISO_FOLDERS } from '../isoPhotos';
 import { ikUrl } from '../../../utils/ikUrl';
 
 // ═══════════════════════════════════════════════════════════════
@@ -297,6 +298,7 @@ const NewsEditor: React.FC<NewsEditorProps> = ({
         open={pickerOpen}
         multiple
         title="소식지 이미지 선택"
+        homeFolder={ISO_FOLDERS.news}
         onClose={() => setPickerOpen(false)}
         onSelect={(urls) => {
           addImages(urls);

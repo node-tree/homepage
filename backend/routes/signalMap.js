@@ -5,6 +5,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const SignalMapContent = require('../models/SignalMapContent');
+const { isoPhotosOnly } = require('../lib/ownPhotos');
 
 const router = express.Router();
 
@@ -52,7 +53,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.put('/', requireKkumdarakAuth, async (req, res) => {
+router.put('/', requireKkumdarakAuth, isoPhotosOnly(SignalMapContent), async (req, res) => {
   try {
     await ensureDBConnection();
     const contentData = req.body || {};

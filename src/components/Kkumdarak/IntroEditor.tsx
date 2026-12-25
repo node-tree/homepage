@@ -5,6 +5,7 @@ import './introEditor.css';
 import { COLORS } from './data';
 import { ikUrl } from '../../utils/ikUrl';
 import ImageKitPicker from '../editor/ImageKitPicker';
+import { ISO_FOLDERS } from './isoPhotos';
 import {
   toIntroOverride,
   type IntroContent,
@@ -342,6 +343,7 @@ const IntroEditor: React.FC<IntroEditorProps> = ({ initialContent, onSaved, onCl
             ? '단체컷 이미지 선택'
             : '멤버 캐릭터 이미지 선택'
         }
+        homeFolder={ISO_FOLDERS.intro}
         onClose={() => setPickerForMember(null)}
         onSelect={(urls) => {
           const url = urls[0];

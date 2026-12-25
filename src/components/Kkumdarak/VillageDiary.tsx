@@ -5,6 +5,7 @@ import { villageDiaryAPI, kkumdarakSettingsAPI } from '../../services/api';
 import { ikUrl } from '../../utils/ikUrl';
 import { lsGet, lsSet } from '../../utils/lsCache';
 import ImageKitPicker from '../editor/ImageKitPicker';
+import { diaryFolder } from './isoPhotos';
 import aiAPI from '../../services/aiApi';
 import { useKkumdarakAuth } from './KkumdarakAuthContext';
 
@@ -689,7 +690,7 @@ const DiaryCard: React.FC<{
         onClose={() => setPickerOpen(false)}
         onSelect={(urls) => { if (urls[0]) onUpdate('imageUrl', urls[0]); }}
         title="마을일기 이미지 선택"
-        homeFolder={programName ? `/kkumdarak/2026/마을기록/${programName.replace(/[\s,.]+/g, '')}` : undefined}
+        homeFolder={programName ? diaryFolder(programName) : undefined}
       />
     )}
     </>

@@ -9,7 +9,8 @@
 // ═══════════════════════════════════════════════════════════════
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { imagekitAdminAPI, IkFile } from '../services/imagekitAdminApi';
+import type { IkFile } from '../services/imagekitAdminApi';
+import { useMediaSpace } from '../contexts/MediaSpaceContext';
 import { nameLikeQuery, normalizePath } from '../utils/ikPath';
 
 export interface UseIkListOptions {
@@ -51,6 +52,7 @@ export function useIkList(options: UseIkListOptions): UseIkListResult {
     pageSize = 40,
     handleError,
   } = options;
+  const { api } = useMediaSpace();
 
   const [files, setFiles] = useState<IkFile[]>([]);
   const [loading, setLoading] = useState(false);
@@ -72,7 +74,7 @@ export function useIkList(options: UseIkListOptions): UseIkListResult {
       try {
         const scopePath = normalizePath(path || '/');
         const useGlobal = globalSearch && !!search;
-        const result = await imagekitAdminAPI.listFiles({
+        const result = await api.listFiles({
           // 루트('/')는 path 미지정과 동치. 전역 검색이면 path 자체를 보내지 않는다.
           path: !useGlobal && scopePath !== '/' ? scopePath : undefined,
           searchQuery: search ? nameLikeQuery(search) : undefined,
@@ -92,7 +94,7 @@ export function useIkList(options: UseIkListOptions): UseIkListResult {
         if (reqId === reqIdRef.current) setLoading(false);
       }
     },
-    [path, search, globalSearch, sort, pageSize]
+    [api, path, search, globalSearch, sort, pageSize]
   );
 
   // 조건(경로·검색·정렬·활성) 변경 시 처음부터 재조회.

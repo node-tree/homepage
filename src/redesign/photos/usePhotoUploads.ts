@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { imagekitAdminAPI } from '../../services/imagekitAdminApi';
+import { nodetreeMediaAPI } from '../../services/imagekitAdminApi';
 import { isImageFile, prepareImageForUpload } from '../../utils/imageResize';
 import { Kind } from '../db';
 
@@ -70,7 +70,7 @@ export function usePhotoUploads(target: () => UploadTarget, onDone: PhotosDone) 
       let folder: string;
       let stems: string[];
       try {
-        ({ folder, stems } = await imagekitAdminAPI.getPostFolder({
+        ({ folder, stems } = await nodetreeMediaAPI.getPostFolder({
           ...targetRef.current(),
           names: batch.map((j) => j.file.name),
         }));
@@ -94,7 +94,7 @@ export function usePhotoUploads(target: () => UploadTarget, onDone: PhotosDone) 
             patch(id, { status: 'up' });
             const ext = (ready.fileName.match(/\.([^.]+)$/)?.[1] || 'jpg').toLowerCase();
             // eslint-disable-next-line no-await-in-loop
-            const res = await imagekitAdminAPI.uploadFile(ready.blob, `${stems[i]}.${ext}`, {
+            const res = await nodetreeMediaAPI.uploadFile(ready.blob, `${stems[i]}.${ext}`, {
               folder,
               useUniqueFileName: true,
               pre: ready.pre,

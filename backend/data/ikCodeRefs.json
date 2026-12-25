@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T12:48:13.868Z",
+  "generatedAt": "2026-12-25T14:02:14.911Z",
   "note": "소스 하드코딩 ImageKit URL. 이동/이름변경 시 자동 치환되지 않으므로 수동 수정이 필요하다.",
   "total": 25,
   "byFile": {
@@ -10,151 +10,176 @@
     "/mcwjd/생산소/포스터/talkv_high_4.gif": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 451
+        "line": 451,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/IMG_2091.PNG": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 457
+        "line": 457,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/talkv_output8.gif": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 465
+        "line": 465,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/IMG_5605.PNG": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 471
+        "line": 471,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/IMG_9909.PNG": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 478
+        "line": 478,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/IMG_9109.PNG": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 485
+        "line": 485,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/talkv_high.gif": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 493
+        "line": 493,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/talkv_output4.gif": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 500
+        "line": 500,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/talkv_output2.gif": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 507
+        "line": 507,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/talkv_output3.gif": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 514
+        "line": 514,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/talkv_output.gif": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 521
+        "line": 521,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/IMG_6472.PNG": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 527
+        "line": 527,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/talkv_high_2.gif": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 535
+        "line": 535,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/talkv_high_3.gif": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 542
+        "line": 542,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/IMG_5748.PNG": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 548
+        "line": 548,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/IMG_5219_output.gif": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 556
+        "line": 556,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/video.gif": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 563
+        "line": 563,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/생산소/포스터/video_1_911f6389_output.gif": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 570
+        "line": 570,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/workshop/퍼레이드빵빵/IMG_4034.JPG": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 579
+        "line": 579,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/노디/13.jpeg": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 585
+        "line": 585,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/workshop/사운드오케스트라/IMG_0084.PNG": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 591
+        "line": 591,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/workshop/유아사운드스케이프/IMG_9415.JPG": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 597
+        "line": 597,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/workshop/사운드키박스/DSC08162.JPG": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 603
+        "line": 603,
+        "account": "gc3jtyt9o"
       }
     ],
     "/mcwjd/workshop/꿈의비행/03.png": [
       {
         "file": "src/data/saengsansoFallback.ts",
-        "line": 609
+        "line": 609,
+        "account": "gc3jtyt9o"
       }
     ],
     "/...": [
       {
         "file": "src/redesign/nt.css",
-        "line": 21
+        "line": 21,
+        "account": "gc3jtyt9o"
       }
     ]
   }

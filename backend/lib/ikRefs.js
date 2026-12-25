@@ -146,9 +146,10 @@ function buildMapper(mappings) {
 /**
  * 문자열 안의 ImageKit URL 을 치환한다.
  *   쿼리/해시는 그대로 보존한다(?tr=, ?updatedAt= 등).
+ *   ep 는 찾을 계정, epTo 는 바꿔 쓸 계정(기본은 같은 계정).
  *   반환: { out, count, hits:[{from,to}] }
  */
-function replaceInString(str, mapper, ep = endpoint()) {
+function replaceInString(str, mapper, ep = endpoint(), epTo = ep) {
   if (typeof str !== 'string' || str.indexOf(ep.replace(/^https?:\/\//, '')) === -1) {
     return { out: str, count: 0, hits: [] };
   }
@@ -163,7 +164,7 @@ function replaceInString(str, mapper, ep = endpoint()) {
     const to = mapper(canon, targetPath(rawPath));
     if (!to) return full;
     hits.push({ from: canon, to });
-    return ep + tr + encodePathLike(rawPath, to) + suffix;
+    return epTo + tr + encodePathLike(rawPath, to) + suffix;
   });
   return { out, count: hits.length, hits };
 }
@@ -182,13 +183,13 @@ function isOpaque(v) {
  *   변경이 없으면 **원본 참조를 그대로 반환**한다(불필요한 쓰기 방지).
  *   반환: { value, count, hits }
  */
-function replaceDeep(value, mapper, ep = endpoint()) {
+function replaceDeep(value, mapper, ep = endpoint(), epTo = ep) {
   let count = 0;
   const hits = [];
 
   function walk(v) {
     if (typeof v === 'string') {
-      const r = replaceInString(v, mapper, ep);
+      const r = replaceInString(v, mapper, ep, epTo);
       if (r.count) {
         count += r.count;
         hits.push(...r.hits);

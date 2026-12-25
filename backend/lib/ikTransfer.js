@@ -34,6 +34,7 @@ const https = require('https');
 const http = require('http');
 const ikRefs = require('./ikRefs');
 const ikRefsDb = require('./ikRefsDb');
+const { getSpace } = require('./ikSpaces');
 
 /** 서버 메모리에 올리는 원본의 상한. 초과하면 받지 않고 실패시킨다. */
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -44,10 +45,6 @@ class TransferError extends Error {
     this.status = status;
     Object.assign(this, extra);
   }
-}
-
-function endpoint() {
-  return String(process.env.IMAGEKIT_URL_ENDPOINT || '').replace(/\/+$/, '');
 }
 
 /** 경로를 URL 에 넣을 수 있게 인코딩(형태 보존 — 정규화 금지) */
@@ -68,15 +65,9 @@ function download(url, { maxBytes = MAX_BYTES, redirects = 1 } = {}) {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirects > 0) {
         res.resume();
         const next = new URL(res.headers.location, url);
-        // 리다이렉트는 우리 ImageKit 엔드포인트 호스트로만 따라간다.
+        // 리다이렉트는 처음 부른 ImageKit 호스트로만 따라간다.
         // (임의 호스트를 따라가면 서버가 SSRF 로 끌려갈 수 있다)
-        let allowedHost = '';
-        try {
-          allowedHost = new URL(endpoint()).host;
-        } catch {
-          allowedHost = '';
-        }
-        if (!allowedHost || next.host !== allowedHost) {
+        if (next.host !== new URL(url).host) {
           return reject(
             new TransferError(502, `허용되지 않은 리다이렉트 대상입니다: ${next.host}`)
           );
@@ -195,6 +186,7 @@ async function findAtDestination(ik, destFolder, name) {
  *
  *   opts:
  *     ik              ImageKit SDK 인스턴스 (필수)
+ *     space           어느 보관함인지(기본 노드트리)
  *     db              mongo Db (updateRefs 시 필요)
  *     sourceFilePath  원본 경로(ImageKit 이 준 문자열 권장)
  *     fileId          알고 있으면 전달(메타 조회 1회 절약 + 정확)
@@ -210,6 +202,7 @@ async function findAtDestination(ik, destFolder, name) {
 async function transferFile(opts) {
   const {
     ik,
+    space = getSpace('nodetree'),
     db = null,
     fileId = null,
     sourceFilePath,
@@ -248,7 +241,7 @@ async function transferFile(opts) {
   }
 
   // 3) 원본 바이트 다운로드 — ?tr=orig-true + 고유 캐시버스터(CDN 스테일 회피)
-  const base = `${endpoint()}${encodePathForUrl(srcPath)}`;
+  const base = `${space.endpoint}${encodePathForUrl(srcPath)}`;
   const expectSize = typeof src.size === 'number' && src.size > 0 ? src.size : null;
   let got = await downloadFn(originalUrl(base, src.fileId, 0), { maxBytes });
   if (expectSize !== null && got.buf.length !== expectSize) {
@@ -333,7 +326,7 @@ async function transferFile(opts) {
     const mappings = [{ from: srcPath, to: uploaded.filePath, kind: 'file' }];
     try {
       const apply = onRefsUpdate || ikRefsDb.applyMappings;
-      const r = await apply(db, mappings, { actor, only });
+      const r = await apply(db, mappings, { actor, only, space });
       refs = {
         updated: true,
         batchId: r.batchId,

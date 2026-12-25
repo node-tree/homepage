@@ -9,11 +9,8 @@
 // ═══════════════════════════════════════════════════════════════
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  imagekitAdminAPI,
-  IkFile,
-  IkUploadResult,
-} from '../../services/imagekitAdminApi';
+import type { IkFile, IkUploadResult } from '../../services/imagekitAdminApi';
+import { useMediaSpace } from '../../contexts/MediaSpaceContext';
 import { isImageFile, prepareImageForUpload } from '../../utils/imageResize';
 import { ikUrl } from '../../utils/ikUrl';
 import { isFolder, normalizePath, parentPath, folderTargetPath } from '../../utils/ikPath';
@@ -24,19 +21,19 @@ import './BlockEditor.css';
 
 const PAGE_SIZE = 40;
 
-// 마지막 사용 폴더 기억(같은 탭 세션 한정). 전역 단일 키 — 편집 세션 내 Work/마을일기 등에서 이어감.
-const LAST_PATH_KEY = 'ikp:lastPath';
-function readLastPath(): string {
+// 마지막 사용 폴더 기억(같은 탭 세션 한정). 보관함마다 따로 기억한다.
+const lastPathKey = (space: string) => `ikp:lastPath:${space}`;
+function readLastPath(space: string): string {
   try {
-    const v = sessionStorage.getItem(LAST_PATH_KEY);
+    const v = sessionStorage.getItem(lastPathKey(space));
     return v && typeof v === 'string' ? v : '/';
   } catch {
     return '/';
   }
 }
-function writeLastPath(path: string): void {
+function writeLastPath(space: string, path: string): void {
   try {
-    sessionStorage.setItem(LAST_PATH_KEY, path || '/');
+    sessionStorage.setItem(lastPathKey(space), path || '/');
   } catch {
     /* sessionStorage 불가 환경 — 무시(기능만 비활성) */
   }
@@ -69,7 +66,8 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
   title = '이미지 선택',
   homeFolder,
 }) => {
-  const [browsePath, setBrowsePath] = useState<string>(() => readLastPath());
+  const { api, key: spaceKey, label: spaceLabel, looseFolder } = useMediaSpace();
+  const [browsePath, setBrowsePath] = useState<string>(() => readLastPath(spaceKey));
   const [search, setSearch] = useState('');
   const [searchInput, setSearchInput] = useState('');
   // 목록 페칭이 아닌 "동작"(폴더 생성·삭제) 실패 메시지 — 재조회로 지워지면 안 되므로 분리.
@@ -94,22 +92,18 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
   const browsePathRef = useRef(browsePath);
   browsePathRef.current = browsePath;
   const handleListError = useCallback((e: any) => {
-    if (e?.code === 'AUTH_EXPIRED') {
-      setActionError('인증이 만료되었습니다. 다시 로그인해주세요.');
-      return true;
-    }
-    if (e?.code === 'FORBIDDEN') {
-      setActionError('관리자 권한이 필요합니다.');
+    if (e?.code === 'AUTH_EXPIRED' || e?.code === 'FORBIDDEN') {
+      setActionError(e.message);
       return true;
     }
     const cur = browsePathRef.current;
     if (cur && cur !== '/') {
-      writeLastPath('/');
+      writeLastPath(spaceKey, '/');
       setBrowsePath('/'); // browsePath 변경 → 훅이 루트로 재조회(검색어는 유지)
       return true;
     }
     return false;
-  }, []);
+  }, [spaceKey]);
 
   // 폴더 설정과 검색을 연동: 현재 폴더(browsePath)를 항상 path 로 보내 검색·목록을
   // 같은 폴더로 스코프한다. 폴더를 바꾸면 검색 결과도 그 폴더 기준으로 갱신된다.
@@ -134,7 +128,7 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
   const prevOpenRef = useRef(false);
   useEffect(() => {
     if (open && !prevOpenRef.current) {
-      const last = homeFolder || readLastPath();
+      const last = homeFolder || readLastPath(spaceKey);
       if (last !== browsePath) setBrowsePath(last);
     }
     prevOpenRef.current = open;
@@ -151,7 +145,7 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
   useEffect(() => {
     if (!open) {
       // 닫힐 때 현재 폴더를 기억(검색어는 기억하지 않음 — 아래에서 초기화).
-      writeLastPath(browsePath);
+      writeLastPath(spaceKey, browsePath);
       setSelected(new Set());
       setUploads([]);
       setSearch('');
@@ -168,8 +162,8 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
   const enterFolder = useCallback((target: string) => {
     const norm = normalizePath(target);
     setBrowsePath(norm);
-    writeLastPath(norm);
-  }, []);
+    writeLastPath(spaceKey, norm);
+  }, [spaceKey]);
 
   // 현재 경로 아래 새 폴더 생성 → 성공 시 해당 폴더로 진입.
   const submitNewFolder = useCallback(async () => {
@@ -182,23 +176,17 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
     setCreatingFolder(true);
     setActionError(null);
     try {
-      await imagekitAdminAPI.createFolder(name, browsePath || '/');
+      await api.createFolder(name, browsePath || '/');
       setNewFolderOpen(false);
       setNewFolderName('');
       // 생성한 폴더로 진입(목록 자동 갱신은 browsePath 변경 effect 가 처리).
       enterFolder(`${normalizePath(browsePath)}/${name}`);
     } catch (e: any) {
-      if (e?.code === 'AUTH_EXPIRED') {
-        setActionError('인증이 만료되었습니다. 다시 로그인해주세요.');
-      } else if (e?.code === 'FORBIDDEN') {
-        setActionError('관리자 권한이 필요합니다.');
-      } else {
-        setActionError(e?.message || '폴더 생성에 실패했습니다.');
-      }
+      setActionError(e?.message || '폴더 생성에 실패했습니다.');
     } finally {
       setCreatingFolder(false);
     }
-  }, [newFolderName, creatingFolder, browsePath, enterFolder]);
+  }, [api, newFolderName, creatingFolder, browsePath, enterFolder]);
 
   // 휴지통 클릭 = 삭제 무장(아직 안 지움). 같은 항목 다시 클릭하면 해제(토글).
   const armDeleteFile = useCallback((f: IkFile) => {
@@ -221,7 +209,7 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
     setActionError(null);
     try {
       if (pendingDelete.kind === 'file') {
-        await imagekitAdminAPI.deleteFile(pendingDelete.id);
+        await api.deleteFile(pendingDelete.id);
         setFiles((prev) => prev.filter((f) => f.fileId !== pendingDelete.id));
         setSelected((prev) => {
           // 삭제된 파일이 선택돼 있었다면 선택 해제(url 기준).
@@ -232,7 +220,7 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
           return next;
         });
       } else {
-        await imagekitAdminAPI.deleteFolder(pendingDelete.path);
+        await api.deleteFolder(pendingDelete.path);
         const cur = normalizePath(browsePath);
         if (cur === pendingDelete.path || cur.startsWith(pendingDelete.path + '/')) {
           // 현재 보고 있는(또는 그 하위) 폴더를 지웠으면 상위로 이동.
@@ -244,17 +232,11 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
       }
       setPendingDelete(null);
     } catch (e: any) {
-      if (e?.code === 'AUTH_EXPIRED') {
-        setActionError('인증이 만료되었습니다. 다시 로그인해주세요.');
-      } else if (e?.code === 'FORBIDDEN') {
-        setActionError('삭제 권한이 없습니다.');
-      } else {
-        setActionError(e?.message || '삭제에 실패했습니다.');
-      }
+      setActionError(e?.message || '삭제에 실패했습니다.');
     } finally {
       setDeleting(false);
     }
-  }, [pendingDelete, deleting, files, browsePath, enterFolder, reload, setFiles]);
+  }, [api, pendingDelete, deleting, files, browsePath, enterFolder, reload, setFiles]);
 
   const processFiles = useCallback(
     async (fileList: FileList | File[]) => {
@@ -269,10 +251,10 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
             prev.map((r) => (r.id === rowId ? { ...r, status: 'uploading' } : r))
           );
           // 업로드 폴더 = 현재 설정한 폴더(browsePath). 검색 중에도 같은 폴더로 스코프되므로
-          // 업로드도 그 폴더에 들어간다. 루트(폴더 미설정)일 때만 기본 /uploads.
+          // 업로드도 그 폴더에 들어간다. 루트(폴더 미설정)일 때만 정해 둔 자리.
           const scopeFolder = normalizePath(browsePath || '/');
-          const uploadFolder = scopeFolder !== '/' ? scopeFolder : homeFolder || '/uploads';
-          const result: IkUploadResult = await imagekitAdminAPI.uploadFile(
+          const uploadFolder = scopeFolder !== '/' ? scopeFolder : homeFolder || looseFolder;
+          const result: IkUploadResult = await api.uploadFile(
             prepared.blob,
             prepared.fileName,
             { folder: uploadFolder, useUniqueFileName: true, pre: prepared.pre }
@@ -298,7 +280,7 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
         }
       }
     },
-    [multiple, onSelect, onClose, browsePath, homeFolder]
+    [api, looseFolder, multiple, onSelect, onClose, browsePath, homeFolder]
   );
 
   const onDrop = useCallback(
@@ -343,9 +325,23 @@ const ImageKitPicker: React.FC<ImageKitPickerProps> = ({
     onClose();
   };
 
-  const submitDirect = () => {
+  const submitDirect = async () => {
     const u = directUrl.trim();
     if (!u) return;
+    // 다른 보관함 사진은 쓰지 않는다 — 그쪽에서 지우거나 옮기면 이 글이 깨진다(저장할 때 서버도 막는다).
+    if (/ik\.imagekit\.io\//.test(u)) {
+      try {
+        const { otherEndpoints } = await api.getAuthParams();
+        const bare = u.replace(/^(https?:)?\/\//, '');
+        if (otherEndpoints.some((ep) => bare.startsWith(`${ep.replace(/^https?:\/\//, '')}/`))) {
+          setActionError(`${spaceLabel} 보관함의 사진이 아닙니다. 여기에 새로 올려 주십시오.`);
+          return;
+        }
+      } catch (e: any) {
+        setActionError(e?.message || '사진 주소를 확인하지 못했습니다.');
+        return;
+      }
+    }
     onSelect([u]);
     if (!multiple) onClose();
     setDirectUrl('');

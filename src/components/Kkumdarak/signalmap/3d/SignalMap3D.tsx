@@ -16,7 +16,9 @@ import { GEO_SIGNAL } from './buyeoGeoSignal';
 import { SIGNALS, PLACES } from '../scene';
 import { PLACES39 } from '../places39';
 import { signalMapAPI } from '../../../../services/api';
-import { imagekitAdminAPI } from '../../../../services/imagekitAdminApi';
+import { useMediaSpace } from '../../../../contexts/MediaSpaceContext';
+import { prepareImageForUpload } from '../../../../utils/imageResize';
+import { ISO_FOLDERS } from '../../isoPhotos';
 import { useKkumdarakAuth } from '../../KkumdarakAuthContext';
 import { ikUrl } from '../../../../utils/ikUrl';
 import '../signalmap.css';
@@ -139,6 +141,7 @@ const SignalMap3D: React.FC<Props> = ({ onBack, title, actions, openListSignal, 
   }, [openId]);
 
   const [uploading, setUploading] = useState(null);   // 업로드 진행 문구('1/3 …') | null
+  const { api: mediaAPI } = useMediaSpace();
   // 사진 다중 업로드 — 선택한 파일을 순차로 올려 form.photos 뒤에 붙인다
   const uploadPhotos = async (fileList) => {
     const files = Array.from(fileList || []);
@@ -149,8 +152,9 @@ const SignalMap3D: React.FC<Props> = ({ onBack, title, actions, openListSignal, 
       for (let i = 0; i < files.length; i += 1) {
         setUploading(`${i + 1}/${files.length}`);
         const file = files[i];
-        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-        const r = await imagekitAdminAPI.uploadFile(file, `${openId}-${stamp}-${i}.${ext}`, { folder: '/signal-map' });
+        const ready = await prepareImageForUpload(file);
+        const ext = (ready.fileName.split('.').pop() || 'jpg').toLowerCase();
+        const r = await mediaAPI.uploadFile(ready.blob, `${openId}-${stamp}-${i}.${ext}`, { folder: ISO_FOLDERS.signal, pre: ready.pre });
         done.push(r.url);
       }
     } catch (e) {

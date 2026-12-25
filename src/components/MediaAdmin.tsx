@@ -1,5 +1,7 @@
 // ═══════════════════════════════════════════════════════════════
-// 이미지호스팅 — ImageKit 관리자 미디어 페이지 (admin 전용)
+// 이미지호스팅 — 사진 보관함 관리 화면
+//   · MediaLibrary 가 본문이다. 노드트리는 /admin/media(MediaAdmin), 이소는 이소 사업관리의
+//     「사진」이 감싼다. 어느 보관함을 보는지는 useMediaSpace() 가 정한다.
 //   · 업로드: 드래그앤드롭 + 파일선택. 업로드 전 브라우저 자동 리사이즈(긴 변 2400px,
 //     JPEG 0.82, GIF 제외). ImageKit 으로 직접 multipart 업로드(백엔드 /auth 서명).
 //   · 탐색: 폴더 트리(지연 로드) + 브레드크럼 + 경로 자동완성 + 최근 폴더 + 정렬.
@@ -8,14 +10,14 @@
 //     ⚠️ 이동·이름변경은 ImageKit URL(경로 기반)을 즉시 바꾼다 → UI 에 경고 상시 노출.
 //   · 상세: 카드 클릭 → 상세 패널(해상도·용량·태그·경로·수정일 + URL 변환 프리셋 복사).
 //   · 자체 DB 저장 없음 — ImageKit 미디어 라이브러리가 단일 소스.
-//   · 인증: 사이트 세션(auth_token). 비로그인 → /login. 비admin 은 API 호출 전 차단.
+//   · 인증: 노드트리는 사이트 관리자 로그인. 비로그인 → /login. 비admin 은 API 호출 전 차단.
 //   · 목록 페칭/경로 유틸은 useIkList · utils/ikPath 로 분리해 ImageKitPicker 와 공유한다.
 // ═══════════════════════════════════════════════════════════════
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useAuth, clearSiteAuthStorage } from '../contexts/AuthContext';
-import {
-  imagekitAdminAPI,
+import { useMediaSpace } from '../contexts/MediaSpaceContext';
+import type {
   IkFile,
   IkFileDetail,
   IkFolder,
@@ -61,7 +63,7 @@ const PAGE_SIZE = 40;
 const FREE_LIMIT_BYTES = 3 * 1024 * 1024 * 1024;
 
 // 최근 방문 폴더(localStorage). 세션을 넘어 유지 — 관리자가 늘 같은 폴더를 오간다.
-const RECENT_KEY = 'ma:recentPaths';
+const recentKey = (space: string) => (space === 'nodetree' ? 'ma:recentPaths' : `ma:recentPaths:${space}`);
 const RECENT_MAX = 8;
 
 // 정렬 옵션 — 백엔드 화이트리스트와 동일한 ImageKit sort 값.
@@ -101,9 +103,9 @@ function formatDate(v?: string): string {
   return d.toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-function readRecent(): string[] {
+function readRecent(space: string): string[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    const raw = JSON.parse(localStorage.getItem(recentKey(space)) || '[]');
     if (!Array.isArray(raw)) return [];
     return raw.filter((x) => typeof x === 'string').slice(0, RECENT_MAX);
   } catch {
@@ -111,9 +113,9 @@ function readRecent(): string[] {
   }
 }
 
-function writeRecent(list: string[]): void {
+function writeRecent(space: string, list: string[]): void {
   try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, RECENT_MAX)));
+    localStorage.setItem(recentKey(space), JSON.stringify(list.slice(0, RECENT_MAX)));
   } catch {
     /* localStorage 불가 환경 — 기능만 비활성 */
   }
@@ -177,13 +179,18 @@ function describeRefsUpdate(refs?: IkRefsUpdate): string {
   return ` · 게시물 참조 ${total}곳 자동 갱신(${detail})${failed}`;
 }
 
-const MediaAdmin: React.FC = () => {
-  const { isAuthenticated, isLoading, user } = useAuth();
-  const isAdmin = user?.role === 'admin';
-  const canBrowse = isAuthenticated && isAdmin;
+export interface MediaLibraryProps {
+  /** 로그인이 끝났을 때 할 일. 렌더마다 새로 만들지 않는다(목록을 다시 부른다). */
+  goLogin: () => void;
+  /** 제목 위에 둘 것(돌아가는 링크 등) */
+  top?: React.ReactNode;
+}
+
+export const MediaLibrary: React.FC<MediaLibraryProps> = ({ goLogin, top }) => {
+  const { api, key: spaceKey, label: spaceLabel, looseFolder } = useMediaSpace();
 
   // 업로드 설정. 업로드 대상 폴더는 별도 입력 없이 아래 「라이브러리」에서 현재 보고 있는
-  // 폴더(browsePath)를 그대로 따라간다(루트면 기본 /uploads).
+  // 폴더(browsePath)를 그대로 따라간다(맨 위면 정해 둔 자리).
   const [useUnique, setUseUnique] = useState(true);
   const [uploads, setUploads] = useState<UploadRow[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -253,14 +260,14 @@ const MediaAdmin: React.FC = () => {
     if (!detailPath) return undefined;
     let alive = true;
     setPlaces(null);
-    imagekitAdminAPI
+    api
       .getRefs([detailPath], { [detailPath]: 'file' })
       .then((r) => alive && setPlaces(r.items[0]?.places || []))
       .catch((e: any) => alive && setPlaces(e?.message || '확인하지 못했습니다'));
     return () => {
       alive = false;
     };
-  }, [detailPath]);
+  }, [api, detailPath]);
   const [detailTab, setDetailTab] = useState<'info' | 'edit'>('info');
   // 원본 교체(파괴 편집) 직후 썸네일 갱신용 스탬프. URL 이 그대로라 CDN/브라우저 캐시가
   // 옛 이미지를 계속 내주므로 화면에서만 캐시버스터를 붙인다(복사되는 URL 에는 붙지 않는다).
@@ -270,12 +277,12 @@ const MediaAdmin: React.FC = () => {
   const [treeOpen, setTreeOpen] = useState(false); // 모바일 접이식
   const [treeRefresh, setTreeRefresh] = useState(0);
   const [allFolders, setAllFolders] = useState<IkFolder[]>([]);
-  const [recent, setRecent] = useState<string[]>(() => readRecent());
+  const [recent, setRecent] = useState<string[]>(() => readRecent(spaceKey));
 
   // ── 목록 페칭(공용 훅) ───────────────────────────────────────
   const handleListError = useCallback((e: any) => {
     if (e?.code === 'FORBIDDEN') {
-      setAccessError('관리자 권한이 필요합니다.');
+      setAccessError(e.message);
       return true;
     }
     if (e?.code === 'AUTH_EXPIRED') {
@@ -283,7 +290,7 @@ const MediaAdmin: React.FC = () => {
       return true;
     }
     return false;
-  }, []);
+  }, [goLogin]);
 
   const {
     files,
@@ -298,33 +305,15 @@ const MediaAdmin: React.FC = () => {
     search,
     globalSearch,
     sort,
-    enabled: canBrowse,
     pageSize: PAGE_SIZE,
     handleError: handleListError,
   });
-
-  // 문서 제목
-  useEffect(() => {
-    const prev = document.title;
-    document.title = '이미지호스팅 · NODE TREE';
-    return () => {
-      document.title = prev;
-    };
-  }, []);
-
-  // 비로그인 리다이렉트 (isLoading 끝난 뒤에만 판단). 로그인했으나 비admin 은
-  // 리다이렉트하지 않고 안내 문구를 보여준다(아래 렌더 가드).
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      goLogin();
-    }
-  }, [isLoading, isAuthenticated]);
 
   // 사용 용량 로드 (마운트 + 업로드/삭제 성공 후 갱신). 실패해도 페이지는 동작.
   const loadUsage = useCallback(async () => {
     setUsageLoading(true);
     try {
-      const u = await imagekitAdminAPI.getUsage();
+      const u = await api.getUsage();
       setUsage(u);
     } catch (e: any) {
       if (e?.code === 'AUTH_EXPIRED') {
@@ -335,14 +324,13 @@ const MediaAdmin: React.FC = () => {
     } finally {
       setUsageLoading(false);
     }
-  }, []);
+  }, [api, goLogin]);
 
-  // 마운트 시 용량 + 전체 폴더(자동완성/폴더 검색용) 1회 로드 (admin 만)
+  // 마운트 시 용량 + 전체 폴더(자동완성/폴더 검색용) 1회 로드
   useEffect(() => {
-    if (!canBrowse) return;
     loadUsage();
     let alive = true;
-    imagekitAdminAPI
+    api
       .listFolders({ all: true })
       .then((f) => {
         if (alive) setAllFolders(f);
@@ -353,7 +341,7 @@ const MediaAdmin: React.FC = () => {
     return () => {
       alive = false;
     };
-  }, [canBrowse, loadUsage]);
+  }, [api, loadUsage]);
 
   // 경로/검색이 바뀌면 선택·확인 상태를 초기화한다(다른 폴더의 선택이 남으면 오작동).
   useEffect(() => {
@@ -395,7 +383,7 @@ const MediaAdmin: React.FC = () => {
     let alive = true;
     setRefsLoading(true);
     setRefsError(null);
-    imagekitAdminAPI
+    api
       .getRefs(targets.paths, targets.kinds)
       .then((r) => {
         if (alive) setRefs(r);
@@ -416,7 +404,7 @@ const MediaAdmin: React.FC = () => {
     return () => {
       alive = false;
     };
-  }, [moveState, renameTarget]);
+  }, [api, goLogin, moveState, renameTarget]);
 
   // 상세 패널 로드 — 새 파일을 열면 항상 「정보」 탭부터.
   useEffect(() => {
@@ -427,7 +415,7 @@ const MediaAdmin: React.FC = () => {
     setDetailTab('info');
     let alive = true;
     setDetailLoading(true);
-    imagekitAdminAPI
+    api
       .getFileDetails(detailId)
       .then((d) => {
         if (alive) setDetail(d);
@@ -442,7 +430,7 @@ const MediaAdmin: React.FC = () => {
     return () => {
       alive = false;
     };
-  }, [detailId]);
+  }, [api, goLogin, detailId]);
 
   // 폴더 진입 = 검색 스코프 변경. 활성 검색어는 유지해(Picker 와 동일) 새 폴더 기준으로
   // 검색이 재실행된다(훅이 browsePath 변경을 받아 같은 search 로 재조회).
@@ -452,10 +440,10 @@ const MediaAdmin: React.FC = () => {
     setPathInput(norm);
     setRecent((prev) => {
       const next = [norm, ...prev.filter((p) => p !== norm)].slice(0, RECENT_MAX);
-      writeRecent(next);
+      writeRecent(spaceKey, next);
       return next;
     });
-  }, []);
+  }, [spaceKey]);
 
   // 현재 경로 아래 새 폴더 생성 → 성공 시 진입.
   const handleCreateFolder = useCallback(async () => {
@@ -467,9 +455,9 @@ const MediaAdmin: React.FC = () => {
     }
     setCreatingFolder(true);
     try {
-      await imagekitAdminAPI.createFolder(name, browsePath || '/');
+      await api.createFolder(name, browsePath || '/');
       setNewFolderName('');
-      invalidateFolderCache(browsePath);
+      invalidateFolderCache(spaceKey, browsePath);
       setTreeRefresh((n) => n + 1);
       enterFolder(joinPath(browsePath, name));
     } catch (e: any) {
@@ -481,7 +469,7 @@ const MediaAdmin: React.FC = () => {
     } finally {
       setCreatingFolder(false);
     }
-  }, [newFolderName, creatingFolder, browsePath, enterFolder]);
+  }, [api, goLogin, spaceKey, newFolderName, creatingFolder, browsePath, enterFolder]);
 
   // 화면 표시 전용 캐시버스터. 복사·저장되는 URL 에는 절대 붙이지 않는다.
   //   GIF 는 쿼리를 붙이지 않는다 — 변환 금지 규칙과 같은 이유로 손대지 않는 편이 안전하다
@@ -530,13 +518,13 @@ const MediaAdmin: React.FC = () => {
     setDeleting(true);
     try {
       if (pendingDelete.kind === 'file') {
-        await imagekitAdminAPI.deleteFile(pendingDelete.id);
+        await api.deleteFile(pendingDelete.id);
         setFiles((prev) => prev.filter((f) => f.fileId !== pendingDelete.id));
         if (detailId === pendingDelete.id) setDetailId(null);
         loadUsage(); // 삭제 후 용량 갱신
       } else {
-        await imagekitAdminAPI.deleteFolder(pendingDelete.path);
-        invalidateFolderCache(pendingDelete.path);
+        await api.deleteFolder(pendingDelete.path);
+        invalidateFolderCache(spaceKey, pendingDelete.path);
         setTreeRefresh((n) => n + 1);
         const cur = normalizePath(browsePath);
         if (isInside(cur, pendingDelete.path)) {
@@ -559,7 +547,7 @@ const MediaAdmin: React.FC = () => {
     } finally {
       setDeleting(false);
     }
-  }, [pendingDelete, deleting, browsePath, detailId, loadUsage, reload, enterFolder, setFiles]);
+  }, [api, goLogin, spaceKey, pendingDelete, deleting, browsePath, detailId, loadUsage, reload, enterFolder, setFiles]);
 
   // ── 다중 선택 ────────────────────────────────────────────────
   const toggleSelect = useCallback((fileId: string) => {
@@ -600,7 +588,7 @@ const MediaAdmin: React.FC = () => {
     if (ids.length === 0 || bulkBusy) return;
     setBulkBusy(`${ids.length}개 삭제 중…`);
     try {
-      const { deletedIds, blocked, message } = await imagekitAdminAPI.bulkDeleteFiles(ids);
+      const { deletedIds, blocked, message } = await api.bulkDeleteFiles(ids);
       const gone = new Set(deletedIds);
       setFiles((prev) => prev.filter((f) => !gone.has(f.fileId)));
       setSelected(new Set());
@@ -621,7 +609,7 @@ const MediaAdmin: React.FC = () => {
     } finally {
       setBulkBusy(null);
     }
-  }, [selectedFiles, bulkBusy, loadUsage, setFiles]);
+  }, [api, goLogin, selectedFiles, bulkBusy, loadUsage, setFiles]);
 
   // ── 이동/복사 실행 ───────────────────────────────────────────
   const runMove = useCallback(
@@ -640,7 +628,7 @@ const MediaAdmin: React.FC = () => {
               setBulkBusy(`복사 중… (${ok + failed.length + 1}/${moveState.paths.length})`);
               try {
                 // eslint-disable-next-line no-await-in-loop
-                const r = await imagekitAdminAPI.copyFile(p.filePath, destination, p.fileId);
+                const r = await api.copyFile(p.filePath, destination, p.fileId);
                 lastVerified = r.verified;
                 ok += 1;
               } catch (e: any) {
@@ -655,7 +643,7 @@ const MediaAdmin: React.FC = () => {
             );
           } else {
             setBulkBusy(`${moveState.paths.length}개 이동 중… (복제 → 검증 → 원본 삭제)`);
-            const res = await imagekitAdminAPI.bulkMoveFiles(moveState.paths, destination);
+            const res = await api.bulkMoveFiles(moveState.paths, destination);
             setBulkBusy(null);
             const failed = res.results.filter((r) => !r.ok);
             const okRows = res.results.filter((r) => r.ok);
@@ -685,14 +673,14 @@ const MediaAdmin: React.FC = () => {
         } else {
           // 폴더 이동 — 비동기 작업(jobId) 완료까지 폴링.
           // 백엔드가 작업 완료를 기다렸다가 DB 참조까지 갱신해 응답한다.
-          const res = await imagekitAdminAPI.moveFolder(moveState.path, destination);
+          const res = await api.moveFolder(moveState.path, destination);
           setNotice(
             (res.jobCompleted === false
               ? `${moveState.name} 폴더 이동을 요청했습니다(진행 중).`
               : `${moveState.name} 폴더를 ${destination} 으로 이동했습니다.`) +
               describeRefsUpdate(res.refs)
           );
-          invalidateFolderCache();
+          invalidateFolderCache(spaceKey);
           setTreeRefresh((n) => n + 1);
           setMoveState(null);
           // 현재 보고 있는 폴더가 이동됐다면 새 위치로 따라간다.
@@ -715,7 +703,7 @@ const MediaAdmin: React.FC = () => {
         setBulkBusy(null);
       }
     },
-    [moveState, moveBusy, browsePath, reload, loadUsage, enterFolder]
+    [api, goLogin, spaceKey, moveState, moveBusy, browsePath, reload, loadUsage, enterFolder]
   );
 
   // ── 이름변경 실행 ────────────────────────────────────────────
@@ -730,19 +718,19 @@ const MediaAdmin: React.FC = () => {
     setRenameError(null);
     try {
       if (renameTarget.kind === 'file') {
-        const res = await imagekitAdminAPI.renameFile(renameTarget.filePath, name);
+        const res = await api.renameFile(renameTarget.filePath, name);
         setNotice(`이름을 ${name} 으로 바꿨습니다.` + describeRefsUpdate(res.refs));
         setRenameTarget(null);
         setDetailId(null);
         reload();
       } else {
-        const res = await imagekitAdminAPI.renameFolder(renameTarget.path, name);
+        const res = await api.renameFolder(renameTarget.path, name);
         setNotice(
           (res.jobCompleted === false
             ? `폴더 이름 변경을 요청했습니다(진행 중).`
             : `폴더 이름을 ${name} 으로 바꿨습니다.`) + describeRefsUpdate(res.refs)
         );
-        invalidateFolderCache();
+        invalidateFolderCache(spaceKey);
         setTreeRefresh((n) => n + 1);
         const renamedTo = joinPath(parentPath(renameTarget.path) || '/', name);
         setRenameTarget(null);
@@ -758,7 +746,7 @@ const MediaAdmin: React.FC = () => {
     } finally {
       setRenameBusy(false);
     }
-  }, [renameTarget, renameValue, renameBusy, browsePath, reload, enterFolder]);
+  }, [api, goLogin, spaceKey, renameTarget, renameValue, renameBusy, browsePath, reload, enterFolder]);
 
   // 이름변경 모달도 ESC 로 닫는다(이동 모달과 동작 일치 — 없으면 키보드로 빠져나올 수 없다).
   useEffect(() => {
@@ -781,8 +769,8 @@ const MediaAdmin: React.FC = () => {
 
   // ── 업로드 ───────────────────────────────────────────────────
   const uploadDest = useMemo(
-    () => (normalizePath(browsePath || '/') !== '/' ? normalizePath(browsePath) : '/uploads'),
-    [browsePath]
+    () => (normalizePath(browsePath || '/') !== '/' ? normalizePath(browsePath) : looseFolder),
+    [browsePath, looseFolder]
   );
 
   const processFiles = useCallback(
@@ -799,8 +787,8 @@ const MediaAdmin: React.FC = () => {
           setUploads((prev) =>
             prev.map((r) => (r.id === rowId ? { ...r, status: 'uploading', resized: prepared.resized } : r))
           );
-          // 업로드 대상 = 라이브러리에서 현재 보고 있는 폴더(루트면 /uploads).
-          const result: IkUploadResult = await imagekitAdminAPI.uploadFile(
+          // 업로드 대상 = 라이브러리에서 현재 보고 있는 폴더(맨 위면 정해 둔 자리).
+          const result: IkUploadResult = await api.uploadFile(
             prepared.blob,
             prepared.fileName,
             { folder: uploadDest, useUniqueFileName: useUnique, pre: prepared.pre }
@@ -812,7 +800,7 @@ const MediaAdmin: React.FC = () => {
         } catch (e: any) {
           if (e?.code === 'FORBIDDEN') {
             setUploads((prev) =>
-              prev.map((r) => (r.id === rowId ? { ...r, status: 'error', error: '관리자 권한이 필요합니다.' } : r))
+              prev.map((r) => (r.id === rowId ? { ...r, status: 'error', error: e.message } : r))
             );
             return;
           }
@@ -829,7 +817,7 @@ const MediaAdmin: React.FC = () => {
       reload();
       if (anyDone) loadUsage(); // 업로드 성공 시 용량 갱신
     },
-    [useUnique, uploadDest, reload, loadUsage]
+    [api, goLogin, useUnique, uploadDest, reload, loadUsage]
   );
 
   const onDrop = useCallback(
@@ -848,7 +836,7 @@ const MediaAdmin: React.FC = () => {
   const pathSuggestions = useMemo(() => {
     const set = new Set<string>(['/']);
     allFolders.forEach((f) => f.folderPath && set.add(normalizePath(f.folderPath)));
-    cachedFolderPaths().forEach((p) => set.add(p));
+    cachedFolderPaths(spaceKey).forEach((p) => set.add(p));
     recent.forEach((p) => set.add(p));
     return Array.from(set).sort();
   }, [allFolders, recent, treeRefresh]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -861,41 +849,12 @@ const MediaAdmin: React.FC = () => {
     allFolders.forEach((f) => {
       if ((f.name || '').toLowerCase().includes(q)) set.set(normalizePath(f.folderPath), f.name);
     });
-    cachedFolderPaths().forEach((p) => {
+    cachedFolderPaths(spaceKey).forEach((p) => {
       const n = baseName(p);
       if (n.toLowerCase().includes(q)) set.set(p, n);
     });
     return Array.from(set.entries()).map(([path, name]) => ({ path, name }));
   }, [search, globalSearch, allFolders, treeRefresh]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (isLoading) {
-    return <div className="media-admin-loading">불러오는 중…</div>;
-  }
-  if (!isAuthenticated) {
-    return <div className="media-admin-loading">로그인이 필요합니다…</div>;
-  }
-  // 로그인했으나 admin 이 아닌 경우 — API 를 호출하지 않고 안내(403 방지).
-  if (!isAdmin) {
-    return (
-      <div className="media-admin">
-        <header className="ma-header">
-          <div className="ma-header-top">
-            <a href="/" className="ma-home-link">
-              ← NODE TREE
-            </a>
-          </div>
-          <h1>이미지호스팅</h1>
-        </header>
-        <section className="ma-section">
-          <p className="ma-error">관리자 권한이 필요합니다.</p>
-          <p className="ma-sub">
-            이 페이지(이미지호스팅)는 관리자(admin) 계정만 접근할 수 있습니다. 권한이 필요한
-            경우 사이트 관리자에게 문의해주세요.
-          </p>
-        </section>
-      </div>
-    );
-  }
 
   // 사용량 퍼센트 (0~100 클램프)
   const usagePct = usage
@@ -908,15 +867,8 @@ const MediaAdmin: React.FC = () => {
   return (
     <div className="media-admin">
       <header className="ma-header">
-        <div className="ma-header-top">
-          <a href="/" className="ma-home-link">
-            ← NODE TREE
-          </a>
-        </div>
-        <h1>이미지호스팅</h1>
-        <p className="ma-sub">
-          이미지는 ImageKit 라이브러리에만 저장됩니다(자체 DB 미저장). 무료 플랜 용량 3GB.
-        </p>
+        {top}
+        <h1>{spaceLabel} 사진 보관함</h1>
 
         {/* 현재 용량 — 현재 버전 파일 합계 기준 */}
         <div className="ma-usage" aria-live="polite">
@@ -1129,7 +1081,7 @@ const MediaAdmin: React.FC = () => {
                   type="text"
                   value={pathInput}
                   onChange={(e) => setPathInput(e.target.value)}
-                  placeholder="폴더 경로 (예: /uploads)"
+                  placeholder={`폴더 경로 (예: ${looseFolder})`}
                   list="ma-path-suggest"
                   aria-label="폴더 경로"
                 />
@@ -1743,5 +1695,68 @@ function fallbackCopy(text: string) {
     /* noop */
   }
 }
+
+const MediaAdmin: React.FC = () => {
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+
+  useEffect(() => {
+    const prev = document.title;
+    document.title = '이미지호스팅 · NODE TREE';
+    return () => {
+      document.title = prev;
+    };
+  }, []);
+
+  // 비로그인 리다이렉트 (isLoading 끝난 뒤에만 판단). 로그인했으나 비admin 은
+  // 리다이렉트하지 않고 안내 문구를 보여준다(아래 렌더 가드).
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      goLogin();
+    }
+  }, [isLoading, isAuthenticated]);
+
+  if (isLoading) {
+    return <div className="media-admin-loading">불러오는 중…</div>;
+  }
+  if (!isAuthenticated) {
+    return <div className="media-admin-loading">로그인이 필요합니다…</div>;
+  }
+  // 로그인했으나 admin 이 아닌 경우 — API 를 호출하지 않고 안내(403 방지).
+  if (!isAdmin) {
+    return (
+      <div className="media-admin">
+        <header className="ma-header">
+          <div className="ma-header-top">
+            <a href="/" className="ma-home-link">
+              ← NODE TREE
+            </a>
+          </div>
+          <h1>이미지호스팅</h1>
+        </header>
+        <section className="ma-section">
+          <p className="ma-error">관리자 권한이 필요합니다.</p>
+          <p className="ma-sub">
+            이 페이지(이미지호스팅)는 관리자(admin) 계정만 접근할 수 있습니다. 권한이 필요한
+            경우 사이트 관리자에게 문의해주세요.
+          </p>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <MediaLibrary
+      goLogin={goLogin}
+      top={
+        <div className="ma-header-top">
+          <a href="/" className="ma-home-link">
+            ← NODE TREE
+          </a>
+        </div>
+      }
+    />
+  );
+};
 
 export default MediaAdmin;

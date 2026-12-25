@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const KkumdarakSettings = require('../models/KkumdarakSettings');
+const { isoPhotosOnly } = require('../lib/ownPhotos');
 
 const router = express.Router();
 
@@ -70,7 +71,7 @@ router.get('/', async (req, res) => {
 // PUT /api/kkumdarak-settings - 공개 페이지 설정 저장 (꿈다락 편집 인증 전용)
 //   req.body = 설정 객체 { programs: {...} } (raw). 싱글톤 upsert 후 저장된 data 반환.
 //   findOneAndUpdate 는 pre('save') 를 발화하지 않으므로 updatedAt 을 $set 으로 명시한다.
-router.put('/', requireKkumdarakAuth, async (req, res) => {
+router.put('/', requireKkumdarakAuth, isoPhotosOnly(KkumdarakSettings), async (req, res) => {
   try {
     await ensureDBConnection();
 

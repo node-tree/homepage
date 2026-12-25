@@ -84,7 +84,7 @@ function main() {
   const byPath = {};
   for (const r of refs) {
     byFile[r.file] = (byFile[r.file] || 0) + 1;
-    (byPath[r.path] = byPath[r.path] || []).push({ file: r.file, line: r.line });
+    (byPath[r.path] = byPath[r.path] || []).push({ file: r.file, line: r.line, account: r.account });
   }
 
   const payload = {
