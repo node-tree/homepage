@@ -454,11 +454,36 @@
     <priority>0.5</priority>
   </url>
 
-  <!-- ISO ART LAB (isoartlab.com) — 루트에서 /iso 를 렌더 -->
+  <!-- ISO ART LAB (isoartlab.com) · public/iso-book/ 의 여섯 쪽 -->
   <url>
     <loc>https://isoartlab.com/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://isoartlab.com/about</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://isoartlab.com/program</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://isoartlab.com/diary</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://isoartlab.com/records</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://isoartlab.com/news</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
 
 </urlset>

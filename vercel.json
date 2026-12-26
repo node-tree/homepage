@@ -125,6 +125,13 @@
       "continue": true
     },
     {
+      "src": "/iso-book/(.*)\\.(js|webp|jpg|svg)",
+      "headers": {
+        "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"
+      },
+      "continue": true
+    },
+    {
       "src": "/(iso|kkumdarak)/?",
       "has": [
         {
@@ -155,20 +162,46 @@
       "has": [
         {
           "type": "host",
-          "value": "isoartlab.com"
+          "value": "(?:www\\.)?isoartlab\\.com"
         }
       ],
-      "dest": "/api/iso-index.js"
+      "dest": "/iso-book/index.html"
     },
     {
-      "src": "/",
+      "src": "/(about|program|diary|records|news)/?",
       "has": [
         {
           "type": "host",
-          "value": "www.isoartlab.com"
+          "value": "(?:www\\.)?isoartlab\\.com"
         }
       ],
-      "dest": "/api/iso-index.js"
+      "dest": "/iso-book/$1.html"
+    },
+    {
+      "src": "/app/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?isoartlab\\.com"
+        }
+      ],
+      "dest": "/api/iso-index.js",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
+    },
+    {
+      "src": "/index\\.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?isoartlab\\.com"
+        }
+      ],
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
     },
     {
       "src": "/",
@@ -259,6 +292,23 @@
     {
       "src": "/saengsanso/(.*)",
       "status": 404
+    },
+    {
+      "src": "/iso-book/(.*)",
+      "status": 404
+    },
+    {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?isoartlab\\.com"
+        }
+      ],
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
     },
     {
       "src": "/(.*)",

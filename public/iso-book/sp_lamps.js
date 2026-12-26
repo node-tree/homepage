@@ -1,0 +1,1 @@
+(window.SPD=window.SPD||{}).lamps={"cx":[136,332,518,705,902,1101,1295,1491]};window.dispatchEvent(new CustomEvent("spd",{detail:"lamps"}));

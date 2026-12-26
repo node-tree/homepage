@@ -4,6 +4,7 @@
 //     (카카오·페이스북·트위터 등)는 정적 index.html 의 기본(nodetree) OG 만 본다.
 //   · 해결: 이 서버리스 함수가 build/index.html 을 읽어, Host 가 isoartlab 이면
 //     <title>/description/og:*/twitter:* 를 iso 값으로 치환해 응답한다.
+//   · 2026-12-26: isoartlab.com 의 '/' 는 public/iso-book/ 정적 쪽이 맡고, 이 함수는 '/app'(관리자 화면 · 지도 둘)만 낸다.
 //   · 스코프: vercel.json 의 host 조건부 route 로 isoartlab.com·www 루트 '/'만
 //     이 함수에 연결한다. nodetree.kr·www·saengsanso.com 루트는 기존 정적
 //     index.html(catch-all) 그대로 → 회귀 없음. 여기서도 Host 를 한 번 더 가드한다.

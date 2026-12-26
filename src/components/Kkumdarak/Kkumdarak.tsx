@@ -433,6 +433,12 @@ const Kkumdarak: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
+  // 새 누리집(public/iso-book, 2026-12-26)에서 연 지도의 「이소 홈으로」는 새 홈으로 간다. 이 화면은 isoartlab.com/app 에 남아 관리자 화면과 지도 둘을 맡는다.
+  const leaveMap = useCallback(() => {
+    if (/^(www\.)?isoartlab\.com$/.test(window.location.hostname)) window.location.assign('/');
+    else go('main');
+  }, [go]);
+
   useEffect(() => {
     // 본문 링크(#diary/<id> · #directions 등)로 섹션이 바뀌면 go() 처럼 맨 위에서 시작.
     //   같은 섹션 안에서 id 만 바뀌는 경우(#diary/a → #diary/b)는 그 섹션이 스스로 처리한다.
@@ -460,7 +466,7 @@ const Kkumdarak: React.FC = () => {
     return (
       <KkumdarakAuthProvider>
         <Suspense fallback={<SectionFallback />}>
-          <SignalMap onBack={() => go('main')} />
+          <SignalMap onBack={leaveMap} />
         </Suspense>
       </KkumdarakAuthProvider>
     );
@@ -470,7 +476,7 @@ const Kkumdarak: React.FC = () => {
     return (
       <KkumdarakAuthProvider>
         <Suspense fallback={<SectionFallback />}>
-          <SoundMap onBack={() => go('main')} />
+          <SoundMap onBack={leaveMap} />
         </Suspense>
       </KkumdarakAuthProvider>
     );
@@ -482,7 +488,7 @@ const Kkumdarak: React.FC = () => {
       <KkumdarakAuthProvider>
         <Suspense fallback={<SectionFallback />}>
           {/* 이소 안은 「마을의 신호」(실제 지리판 · 신호 11) — 부흥여지도는 nodetree.kr/buheung 에만(2026-10-20 작가 결정) */}
-          <SignalMap3D onBack={() => go('main')} variant="signal" />
+          <SignalMap3D onBack={leaveMap} variant="signal" />
         </Suspense>
       </KkumdarakAuthProvider>
     );
