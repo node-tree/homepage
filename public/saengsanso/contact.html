@@ -47,7 +47,7 @@ html:not(.f-suite) .top h1 span{font-family:"SUITE",sans-serif;font-weight:640;f
 @font-face{font-family:"Gugi";src:url("/saengsanso/fonts/contact-gugi.woff2?v=19eff577") format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+AC70,U+AD81,U+ADDC,U+AED8,U+B77D,U+BC31,U+C2F6,U+C554,U+C694,U+C74D}
 .sub{line-height:1.3}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.land3{position:relative;margin:0;--W:350;--H:762;--u:min(calc((100vw - var(--pad)*2)/var(--W)),1.4px);width:calc(var(--u)*var(--W));height:calc(var(--u)*var(--H))}
+.land3{position:relative;margin:0;--W:350;--H:804;--u:min(calc((100vw - var(--pad)*2)/var(--W)),1.4px);width:calc(var(--u)*var(--W));height:calc(var(--u)*var(--H))}
 .land3 ul,.land3 li{list-style:none;margin:0;padding:0}
 .land3 h2{margin:0;font:inherit}
 .up,.fl{position:absolute;left:calc(var(--u)*var(--mx));white-space:nowrap;line-height:1}
@@ -64,7 +64,7 @@ a.up::after{content:"";position:absolute;left:-8px;right:-8px;top:50%;height:max
 a.up:focus-visible{outline:2px solid var(--ink);outline-offset:8px}
 .fl{display:none;font-family:var(--disp);font-synthesis:none;font-weight:400;color:#C6C6BE;transform-origin:0 100%;transform:var(--m);pointer-events:none;user-select:none;-webkit-user-select:none}
 .fl.rv{letter-spacing:.5em}
-.cph{position:absolute;margin:0;left:0;top:calc(var(--u)*384);width:100%}
+.cph{position:absolute;margin:0;left:0;top:calc(var(--u)*426);width:100%}
 .cph img{display:block;width:100%;height:auto;background:none}
 .cph figcaption{font-size:max(17px,calc(var(--u)*17.5));line-height:1;font-weight:500;padding-top:.5em;white-space:nowrap}
 @media (min-width:900px){
@@ -107,6 +107,10 @@ a.up:focus-visible{outline:2px solid var(--ink);outline-offset:8px}
   .wf{opacity:.35;translate:0 var(--wfd,23px)}
   .wf.wf-in{opacity:1;translate:0 0;transition:translate .8s cubic-bezier(.2,.7,.2,1),opacity .6s ease}
 }
+.ln a{position:relative;color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em}
+.ln a::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:44px;transform:translateY(-50%)}
+.ln a:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+@media (hover:hover){.ln a:hover{text-decoration-thickness:2px}}
 </style>
 </head>
 <body>
@@ -137,6 +141,7 @@ a.up:focus-visible{outline:2px solid var(--ink);outline-offset:8px}
 <li><span class="up s lb" style="--x:760;--y:420;--f:24;--mx:0;--my:218;--mf:17.5"><span class="tx">메일</span></span><a class="up s v" style="--x:760;--y:482;--f:46;--mx:0;--my:252;--mf:27" href="mailto:saengsanso@gmail.com"><span class="tx">saengsanso@gmail.com</span></a></li>
 <li><span class="up s lb" style="--x:800;--y:546;--f:24;--mx:0;--my:290;--mf:17.5"><span class="tx">인스타그램 DM</span></span><a class="up s v" style="--x:800;--y:608;--f:46;--mx:0;--my:324;--mf:27" href="https://www.instagram.com/saengsanso/" target="_blank" rel="noopener"><span class="tx">@saengsanso</span></a></li>
 <li><span class="up s v pl" style="--x:840;--y:736;--f:46;--mx:0;--my:370;--mf:27"><span class="tx">충남 부여군 장암면</span></span></li>
+<li><span class="up s lb ln" style="--x:840;--y:806;--f:24;--mx:0;--my:412;--mf:17.5"><span class="tx">작품은 <a href="https://www.nodetree.kr" target="_blank" rel="noopener">노드트리 ↗</a> · 마을 학교는 <a href="https://isoartlab.com" target="_blank" rel="noopener">이소 ↗</a></span></span></li>
 </ul>
 <figure class="cph"><img alt="" width="1440" height="1436" src="/saengsanso/img/about-y2020-960.webp" srcset="/saengsanso/img/about-y2020-480.webp 480w, /saengsanso/img/about-y2020-960.webp 960w" sizes="(min-width:900px) 22vw, 90vw"><figcaption>장암 생산소, 2020</figcaption></figure>
 </div>
