@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { toV5Html } from './RichHtml';
 import { ikUrl } from '../../utils/ikUrl';
+import { PhotoSize, besideLead, hasRatio, learnRatio, photoRows, probeRatios, ratioOf } from './photoRows';
 import '../photos.css';
 
 type Photo = { src: string; alt: string; caption?: string; credit?: string };
@@ -10,46 +11,24 @@ interface Props {
   imageLayout?: unknown[]; title: string; children?: React.ReactNode;
 }
 
-// No ratio fixture is imported: the browser reads each actual image's intrinsic size.
-function arrange(group: HTMLElement) {
-  const figures = Array.from(group.children) as HTMLElement[];
-  figures.forEach(fig => {
-    const img = fig.querySelector('img')!;
-    fig.dataset.landscape = String(img.naturalHeight > 0 && img.naturalWidth / img.naturalHeight > 1.15);
-  });
-  let large = true;
-  for (let i = 0; i < figures.length;) {
-    const fig = figures[i];
-    if (fig.dataset.size) {
-      fig.style.setProperty('--photo-span', fig.dataset.size === 'full' ? '6' : fig.dataset.size === 'half' ? '3' : '2');
-      i++; continue;
-    }
-    const portrait = (el: HTMLElement) => {
-      const img = el.querySelector('img')!;
-      return img.naturalWidth > 0 && img.naturalWidth < img.naturalHeight;
-    };
-    if (portrait(fig)) {
-      let end = i;
-      while (end < figures.length && !figures[end].dataset.size && portrait(figures[end])) end++;
-      // Portraits never share a row with a landscape. Pair them; a leftover
-      // single stands alone, and an odd remainder of three takes three columns.
-      let left = end - i;
-      while (left > 0) {
-        const span = left === 1 ? '6' : left === 3 ? '2' : '3';
-        const take = left === 3 ? 3 : Math.min(left, 2);
-        for (let k = 0; k < take; k++, i++) figures[i].style.setProperty('--photo-span', span);
-        left -= take;
-      }
-      large = true;
-    } else {
-      // A final landscape pair closes the group even when the next beat is large.
-      const tailPair = i === figures.length - 2 && fig.dataset.landscape === 'true' && figures[i + 1].dataset.landscape === 'true';
-      const pair = (!large || tailPair) && i + 1 < figures.length && !figures[i + 1].dataset.size && !portrait(figures[i + 1]);
-      fig.style.setProperty('--photo-span', pair ? '3' : '6');
-      if (pair) figures[++i].style.setProperty('--photo-span', '3');
-      i++; large = !large;
-    }
-  }
+/** 짝 없는 세로 사진만 높이를 묶는다(is-alone). 가로 사진은 글 폭을 다 채운다. */
+const rowClass = (figs: HTMLElement[]) =>
+  figs.length === 1 && ratioOf(figs[0].querySelector('img')!) < 1.15 ? 'photo-row is-alone' : 'photo-row';
+
+/** 사진을 줄로 묶는다. 줄 나눔이 그대로면 손대지 않는다. */
+function setRows(box: HTMLElement, figures: HTMLElement[], rows: number[]) {
+  figures.forEach(fig => fig.style.setProperty('--r', ratioOf(fig.querySelector('img')!).toFixed(4)));
+  const wanted: HTMLElement[][] = [];
+  rows.reduce((at, k) => { wanted.push(figures.slice(at, at + k)); return at + k; }, 0);
+  const now = Array.from(box.children);
+  if (now.length === wanted.length && now.every((row, i) => row.className === rowClass(wanted[i]) &&
+    row.children.length === wanted[i].length && wanted[i].every((fig, j) => row.children[j] === fig))) return;
+  box.replaceChildren(...wanted.map(figs => {
+    const row = document.createElement('div');
+    row.className = rowClass(figs);
+    row.append(...figs);
+    return row;
+  }));
 }
 
 /** 칸의 실제 폭을 sizes 에 적는다. 이미 받은 사진은 칸이 커질 때만 고친다(다시 받지 않게). */
@@ -113,8 +92,6 @@ const PhotoEssay: React.FC<Props> = ({ hero, body, lede, photoHtml, imageLayout,
       const size = layouts.get(img.src); if (size && img.closest('figure')) (img.closest('figure') as HTMLElement).dataset.size = size;
       img.addEventListener('error', () => { button.classList.add('photo-unavailable'); button.setAttribute('aria-label', '사진을 불러오지 못했습니다. 크게 보기로 다시 시도'); });
     });
-    // Short essays keep one column.
-    if (all.length <= 2) { fitSizes(all); return; }
     // Group only adjacent top-level photographs. Text, video and editor contracts stop a run.
     let group: HTMLElement | null = null;
     Array.from(content.childNodes).forEach(node => {
@@ -125,10 +102,23 @@ const PhotoEssay: React.FC<Props> = ({ hero, body, lede, photoHtml, imageLayout,
       } else group = null;
     });
     const groups = Array.from(content.querySelectorAll<HTMLElement>('.photo-group'));
-    groups.forEach(el => {
-      arrange(el);
-      el.querySelectorAll('img').forEach(img => img.addEventListener('load', () => { arrange(el); fitSizes(Array.from(el.querySelectorAll('img'))); }));
-    });
+    const runs = groups.map(el => Array.from(el.children) as HTMLElement[]);
+    const leadFigure = lead.querySelector<HTMLElement>('figure.rfig');
+    const place = () => {
+      const sizeOf = (fig: HTMLElement) => fig.dataset.size as PhotoSize;
+      const ratio = (fig: HTMLElement) => ratioOf(fig.querySelector('img')!);
+      let beside = 0;
+      if (leadFigure) {
+        if (wide && runs[0]) beside = besideLead(ratio(leadFigure), runs[0].map(ratio));
+        setRows(lead, [leadFigure, ...(runs[0] || []).slice(0, beside)], [1 + beside]);
+      }
+      groups.forEach((el, k) => {
+        const figs = k === 0 ? runs[0].slice(beside) : runs[k];
+        el.hidden = !figs.length;
+        if (figs.length) setRows(el, figs, photoRows(figs.map(ratio), figs.map(sizeOf), el.clientWidth, wide ? 16 : 12, wide));
+      });
+      fitSizes(all);
+    };
     const observers: ResizeObserver[] = [];
     if (wide && all.length > 2) {
       // The fixed header can resize with navigation, fonts and viewport width.
@@ -156,8 +146,14 @@ const PhotoEssay: React.FC<Props> = ({ hero, body, lede, photoHtml, imageLayout,
         observer.observe(prose); observers.push(observer);
       });
     }
-    fitSizes(all);
-    return () => observers.forEach(observer => observer.disconnect());
+    place();
+    let gone = false;
+    probeRatios(all).then(() => { if (!gone) place(); });
+    all.forEach(img => img.addEventListener('load', () => { if (!hasRatio(img)) { learnRatio(img); if (!gone) place(); } }));
+    let width = host.clientWidth;
+    const resized = new ResizeObserver(() => { if (Math.abs(host.clientWidth - width) > 1) { width = host.clientWidth; place(); } });
+    resized.observe(host); observers.push(resized);
+    return () => { gone = true; observers.forEach(observer => observer.disconnect()); };
   }, [hero, body, lede, photoHtml, imageLayout, title, wide, hasProseEnd]);
 
   useEffect(() => {
