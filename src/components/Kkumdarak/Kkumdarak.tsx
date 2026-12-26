@@ -23,7 +23,8 @@ const Directions = lazy(() => import('./Directions'));
 const BusinessAdmin = lazy(() => import('./admin/BusinessAdmin'));
 // 마을의 신호 웹지도 — 전용 풀스크린 화면(#signal-map). 캔버스 엔진 포함이라 반드시 청크 분리.
 const SignalMap = lazy(() => import('./signalmap/SignalMap'));
-const SignalMap3D = lazy(() => import('./signalmap/3d/SignalMap3D'));
+// 이소 「마을의 신호」 3D 지도는 새 이소 홈의 펜 그림판(2026-12-26). 3d/SignalMap3D 는 nodetree.kr/buheung(부흥여지도)이 그대로 쓴다.
+const SignalMapPen = lazy(() => import('./signalmap/pen/SignalMapPen'));
 const SoundMap = lazy(() => import('./soundmap/SoundMap'));
 
 // 섹션 청크 로딩 폴백 — 화면 점프 없이 최소 높이만 확보.
@@ -47,7 +48,7 @@ const getInitialKkumdarakSection = () => {
   if (typeof window === 'undefined') return 'main';
   const section = window.location.hash.replace('#', '');
   // 마을의 신호 웹지도 — SECTIONS(공개 nav) 밖의 전용 화면. 딥링크 #signal-map/<id> 포함.
-  if (section === 'signal-map-3d') return 'signal-map-3d';
+  if (section === 'signal-map-3d' || section.startsWith('signal-map-3d/')) return 'signal-map-3d';   // #signal-map-3d/<작품 id>
   if (section === 'sound-map') return 'sound-map';
   if (section === 'signal-map' || section.startsWith('signal-map/')) return 'signal-map';
   // #diary/<programId> · #results/<programId> 딥링크 — 섹션은 앞부분, id 는 각 섹션이 읽는다.
@@ -488,7 +489,7 @@ const Kkumdarak: React.FC = () => {
       <KkumdarakAuthProvider>
         <Suspense fallback={<SectionFallback />}>
           {/* 이소 안은 「마을의 신호」(실제 지리판 · 신호 11) — 부흥여지도는 nodetree.kr/buheung 에만(2026-10-20 작가 결정) */}
-          <SignalMap3D onBack={leaveMap} variant="signal" />
+          <SignalMapPen />
         </Suspense>
       </KkumdarakAuthProvider>
     );
