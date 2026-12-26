@@ -460,6 +460,7 @@ body.nt-stage .nt header::after {
   font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--g3); margin-bottom: 38px;
 }
 .nt .fw { margin: 34px 0 0; }
+.nt .fw .pcap { margin-top: 10px; font-size: 14px; line-height: 1.65; color: var(--g1); word-break: keep-all; }
 .nt .fw .fcap { margin-top: 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .05em; color: var(--g2); }
 .nt .nextwork {
   display: grid; grid-template-columns: repeat(20, 1fr); margin-top: 96px;
@@ -569,6 +570,7 @@ body.nt-stage .nt header::after {
   .nt .detail .meta,
   .nt .detail .txt,
   .nt .nextwork a { grid-column: 2/10; }
+  .nt .about .rgt { margin-top: 40px; }
   .nt .detail .meta { padding-left: 0; }
   .nt .detail { padding-top: 76px; /* 모바일 보행로(98~157px) 클리어런스 */ }
   .nt .index .filt,

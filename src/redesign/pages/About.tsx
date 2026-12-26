@@ -4,7 +4,7 @@ import { AdminLine, State } from '../components/bits';
 import NtPage from '../components/NtPage';
 import VerticalSeal from '../components/VerticalSeal';
 import PlateImage from '../components/PlateImage';
-import RichHtml, { imagesIn } from '../components/RichHtml';
+import RichHtml, { platesIn } from '../components/RichHtml';
 import { useAbout } from '../db';
 import { useEditMode } from '../edit';
 
@@ -32,14 +32,14 @@ const About: React.FC = () => {
   const { data, error, loading, reload } = useAbout();
 
   const heading = splitTitle(data?.content || data?.title || 'NODE TREE');
-  const plates = data ? imagesIn(data.htmlContent) : [];
+  const plates = data ? platesIn(data.htmlContent) : [];
 
   return (
     <NtPage
       path="/about"
       title="NODE TREE | About — 소개"
-      description="NODE TREE(이화영+정강현)는 도시기록을 주제로 사운드, 영상, 설치 작업을 하는 아티스트 듀오입니다."
-      keywords="NODE TREE 소개, 이화영, 정강현, 아티스트 듀오"
+      description="NODE TREE(이화영+정강현)는 도시기록을 주제로 사운드, 영상, 설치 작업을 하는 뉴미디어 아티스트입니다."
+      keywords="NODE TREE 소개, 이화영, 정강현, 뉴미디어 아티스트"
     >
       <section className="pagehead">
         <VerticalSeal place="head" mark="紹介" roman="ABOUT" />
@@ -86,12 +86,10 @@ const About: React.FC = () => {
             <div className="blk">
               <b>도판 PLATES</b>
               {plates.length ? (
-                plates.map((src, i) => (
+                plates.map(({ src, caption }, i) => (
                   <div className="fw" key={src} style={{ marginTop: i === 0 ? 0 : 34 }}>
                     <PlateImage src={src} alt={`${heading.ko} 도판 ${i + 1}`} ratio="3/2" w={1200} />
-                    <div className="fcap">
-                      도판 {i + 1} · 봉인 상태. 호버 시 개봉.
-                    </div>
+                    {caption && <p className="pcap">{caption}</p>}
                   </div>
                 ))
               ) : (

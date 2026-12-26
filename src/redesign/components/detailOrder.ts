@@ -13,6 +13,11 @@ export function photoKey(src: string): string {
   } catch { return src; }
 }
 
+/** 설명 맨 앞의 작품 이름(〈…〉 · 「…」). 없으면 빈 글. */
+export function captionName(text: string): string {
+  return text.match(/^(?:〈[^〉]+〉|「[^」]+」)(?:\s?\([^)]*\))?/)?.[0] || '';
+}
+
 export function orderDetail(post: DbPost | null) {
   // 화면 밖 문서에서 정리한다. 살아 있는 document 에서 만들면 src 를 넣는 순간 원본 사진을 내려받는다
   // (변환본과 따로 한 번 더 받아 글 한 편 전송량이 갑절이 넘었다).
@@ -54,12 +59,28 @@ export function orderDetail(post: DbPost | null) {
   const seen = new Set<string>();
   const collect = (img: HTMLImageElement) => {
     const src = img.getAttribute('src') || '';
-    if (src && !seen.has(photoKey(src))) { seen.add(photoKey(src)); photos.push(img.cloneNode(true) as HTMLImageElement); }
+    if (!src) return;
+    const same = seen.has(photoKey(src)) && photos.find(p => photoKey(p.getAttribute('src') || '') === photoKey(src));
+    if (same) {
+      // 같은 사진이 두 번 들었으면 한 번만 보이되, 뒤쪽에만 적힌 설명은 살린다.
+      const text = img.getAttribute('data-caption');
+      if (text && !same.getAttribute('data-caption')) same.setAttribute('data-caption', text);
+      return;
+    }
+    seen.add(photoKey(src)); photos.push(img.cloneNode(true) as HTMLImageElement);
   };
-  root.querySelectorAll<HTMLImageElement>('img').forEach(img => {
+  const imgs = Array.from(root.querySelectorAll<HTMLImageElement>('img'));
+  // 사진 설명은 사진에 붙여 함께 옮긴다(여러 장을 묶은 도판이면 모든 장에). 자리는 figureHtml 이 다시 만든다.
+  const captions = imgs.map(img => img.closest('figure')?.querySelector('figcaption')?.textContent?.replace(/\s+/g, ' ').trim());
+  imgs.forEach((img, k) => {
+    const cap = img.closest('figure')?.querySelector('figcaption');
+    const text = captions[k];
+    if (text) {
+      img.setAttribute('data-caption', text);
+      if (['', '이미지', '도판', '삽입된 이미지'].includes(img.getAttribute('alt') || '')) img.setAttribute('alt', text);
+    }
+    cap?.remove();
     collect(img);
-    const figure = img.closest('figure');
-    figure?.querySelector('figcaption')?.remove();
     img.remove();
   });
   (post?.images || []).forEach(src => { const img = inert.createElement('img'); img.setAttribute('src', src); img.alt = post?.title || ''; collect(img); });
@@ -80,7 +101,24 @@ export function orderDetail(post: DbPost | null) {
   const normalize = (text: string) => text.replace(/\s+/g, ' ').trim();
   const first = root.querySelector('p');
   if (post?.lede && first && normalize(first.textContent || '') === normalize(post.lede)) first.remove();
-  const figureHtml = (img: HTMLImageElement) => `<figure>${img.outerHTML}</figure>`;
+  // 앞 사진과 설명이 같으면 작품 이름만 남기고, 글 전체가 한 설명이면 첫 사진에만 적는다. 온전한 설명은 크게 보기에 늘 나온다.
+  const single = new Set([hero, ...photos].map(img => img?.getAttribute('data-caption') || '').filter(Boolean)).size === 1;
+  let before = '';
+  const figureHtml = (img: HTMLImageElement) => {
+    const figure = inert.createElement('figure');
+    figure.append(img);
+    const text = img.getAttribute('data-caption') || '';
+    const name = single && text === before ? '' : captionName(text);
+    const rest = text === before ? '' : text.slice(name.length).replace(/^[\s,]+/, '');
+    before = text;
+    if (name || rest) {
+      const cap = inert.createElement('figcaption');
+      if (name) cap.append(Object.assign(inert.createElement('b'), { textContent: name }));
+      if (rest) cap.append(Object.assign(inert.createElement('span'), { textContent: rest }));
+      figure.append(cap);
+    }
+    return figure.outerHTML;
+  };
   return {
     hero: hero ? figureHtml(hero) : undefined,
     body: root.innerHTML,

@@ -27,7 +27,7 @@ const Footer: React.FC = () => (
       <b>{FOOTER.mediation.b}</b>
       {FOOTER.mediation.links.map((l, i) => (
         <React.Fragment key={l.href}>
-          {i > 0 && ' · '}
+          {i > 0 && <br />}
           <a href={l.href} target="_blank" rel="noopener noreferrer">
             {l.text}
           </a>

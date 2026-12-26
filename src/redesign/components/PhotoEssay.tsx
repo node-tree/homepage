@@ -100,8 +100,7 @@ const PhotoEssay: React.FC<Props> = ({ hero, body, lede, photoHtml, imageLayout,
     host.append(content);
     const all = Array.from(host.querySelectorAll<HTMLImageElement>('img'));
     if (all[0]) (all[0].closest('figure') || all[0]).id = 'detail-photos';
-    host.querySelectorAll('figure.rfig figcaption').forEach(el => el.remove());
-    photos.current = all.map(img => ({ src: img.src, alt: img.alt === '이미지' ? title : img.alt || title }));
+    photos.current = all.map(img => ({ src: img.src, alt: img.alt === '이미지' ? title : img.alt || title, caption: img.dataset.caption }));
     const layouts = new Map<string, string>();
     (imageLayout || []).forEach(entry => {
       const item = entry as { src?: string; size?: string };

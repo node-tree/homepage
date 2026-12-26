@@ -38,6 +38,7 @@
   background: transparent; font-family: var(--kr); font-size: 13px; font-weight: 300; color: var(--ink); text-overflow: ellipsis;
 }
 .nt .npt-alt::placeholder { color: var(--g2); opacity: 1; }
+.nt .npt-alt:disabled { background: transparent; border-style: dashed; }
 .nt .npt-alt:focus { outline: none; border-color: var(--ink); }
 
 .nt .is-up .npt-pic { cursor: default; }

@@ -138,15 +138,15 @@ export function toV5Html(html: string): string {
   return root.innerHTML;
 }
 
-/** 본문에서 이미지 주소만 뽑는다(About 우단 도판용). */
-export function imagesIn(html: string): string[] {
+/** 본문 사진과 그 설명(figcaption). 설명이 없으면 빈 글. */
+export function platesIn(html: string): { src: string; caption: string }[] {
   if (!html) return [];
-  const clean = DOMPurify.sanitize(html, PURIFY) as unknown as string;
-  const found = clean.match(/<img[^>]+src="([^"]+)"/g) || [];
-  return found
-    .map((tag) => (tag.match(/src="([^"]+)"/) || [])[1])
-    .filter(Boolean)
-    .map((src) => (src.startsWith('//') ? `https:${src}` : src));
+  const doc = new DOMParser().parseFromString(DOMPurify.sanitize(html, PURIFY) as unknown as string, 'text/html');
+  return Array.from(doc.body.querySelectorAll('img[src]')).map((img) => {
+    const src = img.getAttribute('src') || '';
+    const caption = img.closest('figure')?.querySelector('figcaption')?.textContent?.replace(/\s+/g, ' ').trim() || '';
+    return { src: src.startsWith('//') ? `https:${src}` : src, caption };
+  });
 }
 
 /** 첫 미디어만 대표 자리로 옮긴다. 캡션·편집기 미디어 묶음은 함께 보존한다. */
@@ -173,7 +173,7 @@ export function textOnly(html: string): string {
   const v5 = toV5Html(html);
   if (typeof window === 'undefined' || typeof DOMParser === 'undefined') return v5;
   const doc = new DOMParser().parseFromString(`<body>${v5}</body>`, 'text/html');
-  doc.body.querySelectorAll('figure.rfig').forEach((f) => f.remove());
+  doc.body.querySelectorAll('figure.rfig, [data-nt="figure"]').forEach((f) => f.remove());
   return doc.body.innerHTML;
 }
 

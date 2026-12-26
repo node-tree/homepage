@@ -13,6 +13,10 @@ export interface PostPhoto {
   key: string;
   src: string;
   alt: string;
+  /** 사진 아래에 나오는 설명(작품 이름, 재료, 연도) — figcaption 에 저장한다 */
+  caption: string;
+  /** 묶음 · 자유배치 틀 속 사진 — 틀에 설명 칸이 없어 여기서는 설명을 적을 수 없다 */
+  fixed?: boolean;
 }
 
 export interface PhotoState {
@@ -31,9 +35,20 @@ function imagesOf(root: HTMLElement): HTMLImageElement[] {
   return Array.from(root.querySelectorAll('img')).filter((img) => img.getAttribute('src'));
 }
 
+const captionOf = (img: HTMLImageElement): string => {
+  const fig = img.closest('figure');
+  if (!fig || fig.querySelectorAll('img').length !== 1) return '';
+  const cap = fig.querySelector('figcaption')?.cloneNode(true) as HTMLElement | undefined;
+  // 촬영자 표기(.nt-credit)는 본문 편집기가 따로 다루는 칸이라 설명에 섞지 않는다.
+  cap?.querySelectorAll('.nt-credit').forEach((el) => el.remove());
+  return (cap?.textContent || '').replace(/\s+/g, ' ').trim();
+};
+
 const toPhoto = (img: HTMLImageElement): PostPhoto => {
   const src = img.getAttribute('src') || '';
-  return { key: keyOf(src), src, alt: img.getAttribute('alt') || '' };
+  const photo: PostPhoto = { key: keyOf(src), src, alt: img.getAttribute('alt') || '', caption: captionOf(img) };
+  if (img.closest(FRAME) && img.closest('figure')?.querySelectorAll('img').length !== 1) photo.fixed = true;
+  return photo;
 };
 
 export function listPhotos({ html, thumbnail }: PhotoState): PostPhoto[] {
@@ -44,7 +59,7 @@ export function listPhotos({ html, thumbnail }: PhotoState): PostPhoto[] {
   if (!thumbnail) return body;
   const key = keyOf(thumbnail);
   const inBody = body.find((p) => p.key === key);
-  return [{ key, src: thumbnail, alt: inBody?.alt || '' }, ...body.filter((p) => p.key !== key)];
+  return [{ key, alt: '', caption: '', ...inBody, src: thumbnail }, ...body.filter((p) => p.key !== key)];
 }
 
 /** 사진을 자기 틀 안에 붙들어 두는 묶음 — 틀째 두고 속의 사진만 바꾼다(맨 <img> 를 넣으면 편집기가 못 읽고 버린다). */
@@ -80,6 +95,32 @@ function place(marker: Node, unit: HTMLElement): Element[] {
   return [p, ...tail];
 }
 
+/** 사진 설명을 적는다. 맨 <img> 면 편집기가 읽는 사진 틀(figure)로 감싼다. 새 몸을 돌려준다. */
+function writeCaption(unit: HTMLElement, img: HTMLImageElement, text: string): HTMLElement {
+  let fig = img.closest('figure') as HTMLElement | null;
+  if (!fig || fig.querySelectorAll('img').length !== 1) {
+    if (unit.closest(FRAME)) return unit;
+    const doc = unit.ownerDocument;
+    const marker = doc.createComment('');
+    unit.replaceWith(marker);
+    fig = doc.createElement('figure');
+    fig.setAttribute('data-nt', 'figure');
+    fig.append(unit);
+    place(marker, fig).forEach((el) => {
+      if (el.tagName === 'P' && !el.textContent?.trim() && !el.querySelector('img, iframe, video')) el.remove();
+    });
+    unit = fig;
+  }
+  const old = fig.querySelector('figcaption');
+  const credit = Array.from(old?.querySelectorAll('.nt-credit') || []);
+  if (!text && !credit.length) old?.remove();
+  else if (old) {
+    old.replaceChildren(...(text ? [text, ...credit.flatMap((el) => [' ', el])] : credit));
+    old.classList.remove('is-empty');
+  } else fig.append(Object.assign(fig.ownerDocument.createElement('figcaption'), { textContent: text }));
+  return unit;
+}
+
 /** 화면에서 정한 차례(next)를 글에 적는다. next 에 없는 사진은 본문에서 빠진다. */
 export function applyPhotos(state: PhotoState, next: PostPhoto[]): PhotoState {
   const root = parse(state.html);
@@ -90,7 +131,7 @@ export function applyPhotos(state: PhotoState, next: PostPhoto[]): PhotoState {
 
   imagesOf(root).forEach((img) => {
     const key = keyOf(img.getAttribute('src') || '');
-    const unit = unitOf(img);
+    let unit = unitOf(img);
     if (!wanted.has(key) || units.has(key)) {
       // 뺀 사진 · 본문에 두 번 든 같은 사진(글 페이지에는 원래 한 번만 나온다)
       const frame = unit.closest(FRAME);
@@ -99,16 +140,20 @@ export function applyPhotos(state: PhotoState, next: PostPhoto[]): PhotoState {
       touched = true;
       return;
     }
-    const { alt } = wanted.get(key)!;
+    const { alt, caption } = wanted.get(key)!;
     if ((img.getAttribute('alt') || '') !== alt) {
       img.setAttribute('alt', alt);
+      touched = true;
+    }
+    if (captionOf(img) !== caption) {
+      unit = writeCaption(unit, img, caption);
       touched = true;
     }
     units.set(key, unit);
   });
 
-  // 대표가 본문에 원래 없던 사진이면 본문에는 넣지 않는다(대표 자리에만 나온다).
-  const target = next.filter((p, i) => i > 0 || units.has(p.key));
+  // 대표가 본문에 원래 없던 사진이면 본문에는 넣지 않는다(대표 자리에만 나온다). 설명을 적었으면 넣는다.
+  const target = next.filter((p, i) => i > 0 || units.has(p.key) || !!p.caption);
   const present = target.filter((p) => units.has(p.key));
   const slots = Array.from(units.values());
   const current = Array.from(units.keys());
@@ -174,7 +219,7 @@ export function applyPhotos(state: PhotoState, next: PostPhoto[]): PhotoState {
     if (prev) outer(prev).after('\n', img);
     else if (following) outer(units.get(following.key)!).before(img, '\n');
     else root.append('\n', img);
-    units.set(p.key, img);
+    units.set(p.key, p.caption ? writeCaption(img, img, p.caption) : img);
   });
 
   const first = next[0];
@@ -193,7 +238,7 @@ export function addPhotos(state: PhotoState, photos: { src: string; alt?: string
     const key = keyOf(src);
     if (have.has(key)) return;
     have.add(key);
-    list.push({ key, src: https(src), alt: alt || '' });
+    list.push({ key, src: https(src), alt: alt || '', caption: '' });
   });
   return applyPhotos(state, list);
 }

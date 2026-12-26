@@ -9,6 +9,7 @@ import PdfAttachments from '../components/PdfAttachment';
 import RichHtml from '../components/RichHtml';
 import { DetailVideo, orderDetail } from '../components/detailOrder';
 import attachments from '../pdfAttachments.json';
+import elsewhere from '../data/elsewhere.json';
 import VerticalMeta from '../components/VerticalMeta';
 import { DbPost, Kind, usePosts, useResearchSynced, yearLabel } from '../db';
 import { useEditMode } from '../edit';
@@ -45,6 +46,8 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
 
   const media = useMemo(() => orderDetail(post), [post]);
   const pdfs = attachments.filter(item => item.postId === post?.id);
+  // 같은 활동의 온전한 기록이 생산소 · 이소 누리집에 있으면 글 끝에서 잇는다.
+  const records = (elsewhere as Record<string, { name: string; site: string; href: string }[]>)[id] || [];
   const video = (item: DetailVideo, index: number) => <div className="detail-video" key={index}>
     <RichHtml html={item.html} />
     {item.title && <h3>{item.title}</h3>}
@@ -163,6 +166,15 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
                   {post.partners?.filter((p) => p.name).map((p, k) => <div key={`partner-${k}`}><dt>{p.role || '협력'}</dt><dd>{p.name}</dd></div>)}
                   {post.credits?.filter((c) => c.v).map((c, k) => <div key={k}><dt>{c.k}</dt><dd>{c.v}</dd></div>)}
                 </dl>
+              </section>}
+
+              {records.length > 0 && <section className="post-credits" aria-label="이어지는 기록">
+                <h2>이어지는 기록</h2>
+                {records.map((r) => <a className="prow-l out" key={r.href} href={r.href} target="_blank" rel="noopener noreferrer">
+                  <span className="t">{r.name}</span>
+                  <span className="md">{r.site === '이소' ? '이소 마을일기' : '생산소 누리집'}</span>
+                  <span className="go">↗</span>
+                </a>)}
               </section>}
 
               {editing && (

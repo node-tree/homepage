@@ -18,11 +18,11 @@ const path = require('path');
 const OG_BY_HOST = {
   'nodetree.kr': {
     // 정본 = src/redesign/pages/Home.tsx 의 NtPage title/description(v5).
-    title: 'NODE TREE — 내버린 것들 곁에 머무는 뉴미디어 아티스트 듀오',
+    title: 'NODE TREE · 사라진 것들이 돌아오는 방식',
     siteName: 'NODE TREE',
     description:
-      '이화영+정강현. 부여에 착지한 도시기록 프로젝트팀. ' +
-      '지금 진행 중인 전시·상영·리서치를 시간 역순으로 둔다.',
+      '뉴미디어 아티스트 이화영·정강현. 사라진 사물, 끊긴 이야기, 연고 없는 땅 곁에 살며 ' +
+      '다른 맥락으로 옮겨 다시 발화하게 한다. 충남 부여.',
     url: 'https://nodetree.kr/',
     // v5 히어로(陀羅尼) 포스터에서 뜬 1200x630 카드.
     image: 'https://nodetree.kr/redesign/og.jpg',

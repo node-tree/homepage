@@ -27,12 +27,12 @@ const Tile: React.FC<{
   index: number;
   onLead: () => void;
   onRemove: () => void;
-  onAlt: (alt: string) => void;
-}> = ({ photo, index, onLead, onRemove, onAlt }) => {
+  onCaption: (caption: string) => void;
+}> = ({ photo, index, onLead, onRemove, onCaption }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: photo.key });
-  const [alt, setAlt] = useState(photo.alt);
+  const [caption, setCaption] = useState(photo.caption);
   const [broken, setBroken] = useState(false);
-  useEffect(() => setAlt(photo.alt), [photo.alt]);
+  useEffect(() => setCaption(photo.caption), [photo.caption]);
   const name = index === 0 ? '대표 사진' : `${index + 1}번째 사진`;
   return (
     <li
@@ -62,11 +62,12 @@ const Tile: React.FC<{
       </div>
       <input
         className="npt-alt"
-        value={alt}
-        placeholder="사진 설명"
-        aria-label={`${name} 설명`}
-        onChange={(e) => setAlt(e.target.value)}
-        onBlur={() => alt !== photo.alt && onAlt(alt.trim())}
+        value={caption}
+        disabled={photo.fixed}
+        placeholder={photo.fixed ? '묶음 사진은 본문에서' : '작품 이름, 재료, 연도'}
+        aria-label={`${name} 아래에 나올 설명`}
+        onChange={(e) => setCaption(e.target.value)}
+        onBlur={() => caption !== photo.caption && onCaption(caption.trim())}
         onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget.blur()}
       />
     </li>
@@ -205,7 +206,7 @@ const PhotoTray: React.FC<PhotoTrayProps> = ({ photos, rows, onFiles, onPick, on
                     index={i}
                     onLead={() => onChange(arrayMove(photos, i, 0))}
                     onRemove={() => onChange(photos.filter((q) => q.key !== p.key))}
-                    onAlt={(alt) => onChange(photos.map((q) => (q.key === p.key ? { ...q, alt } : q)))}
+                    onCaption={(caption) => onChange(photos.map((q) => (q.key === p.key ? { ...q, caption } : q)))}
                   />
                 ))}
                 {rows.map((r) => (
@@ -218,6 +219,7 @@ const PhotoTray: React.FC<PhotoTrayProps> = ({ photos, rows, onFiles, onPick, on
       </div>
       <p className="npt-hint">
         맨 앞이 대표이고, 글 페이지에도 이 차례로 나옵니다. 끌어서 옮기고, 휴대폰에서는 길게 눌러 옮깁니다.
+        사진 아래 칸에 적은 글은 글 페이지에서도 사진 아래에 나옵니다.
       </p>
     </div>
   );
