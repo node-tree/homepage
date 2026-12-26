@@ -11,16 +11,15 @@
       (14곳)로 덮여 있어 홈·/work·/cv·/about·/contact·/commons 어디서도
       S-CoreDream 이 실제로 사용되지 않는다(playwright 로 document.fonts 상태 확인:
       전 weight `unloaded`, 폰트 요청 0건). 이 상태에서 preload 를 걸면
-      169 KB 를 전 페이지에서 헛되이 받고 "preloaded but not used" 경고까지 난다.
+      수백 KB 를 전 페이지에서 헛되이 받고 "preloaded but not used" 경고까지 난다.
       실제 사용처(/NODETREECorpus·/buyeo)에서는 아래 @font-face 가 필요한 weight 만
       unicode-range 로 골라 받는다.
     -->
     <!--
-      [perf] S-CoreDream WOFF2 서브셋 (KS 한글 완성형 + 자모 + 라틴 + 문장부호 + 기호)
-      원본 OTF 4종 2,937,784 B  →  WOFF2 4종 684,332 B (−76.7%)
-      font-display: swap 으로 FOIT(최대 3초 텍스트 블록) 대신 폴백을 즉시 표시한다.
-      CSS 청크가 아니라 여기 인라인으로 둔 이유: 고정 경로 유지 + CSS 왕복 대기 제거.
-      재생성: scripts/build-fonts.sh
+      S-CoreDream 은 에스코어가 배포한 OTF 원본 그대로 둔다(2026-12-26).
+      허가 조건이 「어떠한 이유로도 폰트 파일을 수정, 판매할 수 없으며 배포되는 파일 형태 그대로 사용」이라
+      글자를 덜어 내거나 WOFF2 로 바꾸지 않는다(public/fonts/LICENSE-S-CoreDream.txt).
+      font-display: swap 으로 폴백을 즉시 표시한다.
     -->
     <style>
       @font-face {
@@ -28,7 +27,7 @@
         font-style: normal;
         font-weight: 300; /* Light */
         font-display: swap;
-        src: url('%PUBLIC_URL%/fonts/SCDream3.woff2') format('woff2');
+        src: url('%PUBLIC_URL%/fonts/SCDream3.otf') format('opentype');
         unicode-range: U+0000-00FF, U+1100-11FF, U+2000-206F, U+2070-209F, U+20A0-20CF, U+2100-2BFF, U+3000-303F, U+3040-30FF, U+3131-318E, U+3200-33FF, U+AC00-D7A3, U+FF00-FFEF;
       }
       @font-face {
@@ -36,7 +35,7 @@
         font-style: normal;
         font-weight: 400; /* Regular */
         font-display: swap;
-        src: url('%PUBLIC_URL%/fonts/SCDream4.woff2') format('woff2');
+        src: url('%PUBLIC_URL%/fonts/SCDream4.otf') format('opentype');
         unicode-range: U+0000-00FF, U+1100-11FF, U+2000-206F, U+2070-209F, U+20A0-20CF, U+2100-2BFF, U+3000-303F, U+3040-30FF, U+3131-318E, U+3200-33FF, U+AC00-D7A3, U+FF00-FFEF;
       }
       @font-face {
@@ -44,7 +43,7 @@
         font-style: normal;
         font-weight: 500; /* Medium */
         font-display: swap;
-        src: url('%PUBLIC_URL%/fonts/SCDream5.woff2') format('woff2');
+        src: url('%PUBLIC_URL%/fonts/SCDream5.otf') format('opentype');
         unicode-range: U+0000-00FF, U+1100-11FF, U+2000-206F, U+2070-209F, U+20A0-20CF, U+2100-2BFF, U+3000-303F, U+3040-30FF, U+3131-318E, U+3200-33FF, U+AC00-D7A3, U+FF00-FFEF;
       }
       @font-face {
@@ -52,7 +51,7 @@
         font-style: normal;
         font-weight: 600; /* Bold */
         font-display: swap;
-        src: url('%PUBLIC_URL%/fonts/SCDream6.woff2') format('woff2');
+        src: url('%PUBLIC_URL%/fonts/SCDream6.otf') format('opentype');
         unicode-range: U+0000-00FF, U+1100-11FF, U+2000-206F, U+2070-209F, U+20A0-20CF, U+2100-2BFF, U+3000-303F, U+3040-30FF, U+3131-318E, U+3200-33FF, U+AC00-D7A3, U+FF00-FFEF;
       }
     </style>

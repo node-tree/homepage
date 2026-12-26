@@ -9,7 +9,7 @@
 #   ⚠ 국문/한자 본문을 추가했으면 이 스크립트를 다시 돌려야 새 글자가 들어간다.
 #     (누락 시에도 font stack 의 시스템 한글 폰트로 폴백되어 깨지지는 않는다)
 # 요구: pip3 install --user "fonttools[woff]" brotli · 네트워크
-# 참고: 기존 scripts/build-fonts.sh(S-CoreDream)와 같은 파이프라인·같은 도구.
+# 참고: S-CoreDream 은 허가 조건상 줄이지 않는다(public/fonts/LICENSE-S-CoreDream.txt). 여기 글꼴은 모두 OFL.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

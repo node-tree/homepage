@@ -3,7 +3,7 @@
    1) CRA css-loader 는 `url(/fonts/...)` 절대경로를 빌드 타임에 해석하려다 실패한다.
       (해시가 붙지 않는 고정 경로를 쓰려면 webpack 파이프라인 밖에 두어야 한다)
    2) 인라인 선언은 CSS 청크 네트워크 왕복을 기다리지 않고 즉시 폰트 요청을 시작한다.
-   폰트 파일: public/fonts/SCDream{3,4,5,6}.woff2 · 재생성: scripts/build-fonts.sh */
+   폰트 파일: public/fonts/SCDream{3,4,5,6}.otf — 배포 원본 그대로(허가 조건상 줄이거나 바꾸지 않는다) */
 
 body {
   margin: 0;
