@@ -29,9 +29,6 @@
 .nt .gfig.absent .gwin { display: flex; align-items: flex-end; padding: 24px; background: #f1f0ed; border: 0; }
 .nt .text-tile-title { font-size: 16px; line-height: 1.65; overflow-wrap: anywhere; }
 .nt .image-error { display: grid; place-items: center; min-height: 100%; padding: 12px; background: #f1f0ed; color: var(--g1); font: 11px/1.8 var(--mono); }
-.nt .cv-section-head { display: flex; align-items: baseline; gap: 16px; margin: 40px 0 12px; padding: 12px 0; border-top: 2px solid var(--ink); font-size: 18px; line-height: 1.8; font-weight: 400; scroll-margin-top: 132px; }
-.nt .cv-section-head:first-child { margin-top: 0; }
-.nt .cv-section-head span { font: 11px/1.8 var(--mono); color: var(--g2); }
 @media (max-width: 767px) {
   .nt .detail-heading { grid-column: 2/10; }
   .nt .detail .meta { grid-row: 2; min-width: 0; overflow-wrap: anywhere; }
@@ -41,7 +38,6 @@
   .nt .post-credits dl > div { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; }
   .nt .gfig.absent .gwin { padding: 14px; }
   .nt .text-tile-title { font-size: 13px; }
-  .nt .cv-section-head { font-size: 17px; }
 }
 
 .nt .about .lft .rich p.about-lead { font-size: 20px; line-height: 1.65; margin-bottom: 32px; }

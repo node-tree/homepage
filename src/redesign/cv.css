@@ -1,0 +1,102 @@
+/* ══════════════════════════════════════════════════════════════════════
+   CV(/cv) 판식 — 2026-12-25 다시 디자인. 글자만으로 서는 멈춘 판.
+   세로축 하나: 연도 칸 = 판머리 제목과 같은 왼쪽 선(둘째 정간), 글 칸 = 거기서 한 정간 반.
+   선의 세 단계: 판머리 2px 먹(.hair.dae) > 갈래 머리 1px 먹 > 해 사이 1px 옅은 선.
+   글자: 본문 16 · 가장 작은 글자 14. 회색 글자는 --g2 까지만(--g3 는 글자에 쓰지 않는다).
+   ══════════════════════════════════════════════════════════════════════ */
+.nt .cv {
+  --cv-year: clamp(96px, calc(var(--jeong) * 1.5), 108px);
+  display: grid; grid-template-columns: repeat(20, 1fr); padding-top: 44px;
+}
+.nt .cv-body { grid-column: 2/14; grid-row: 1; min-width: 0; }
+
+/* ── 갈래 ── */
+.nt .cv-sec { scroll-margin-top: 88px; }
+.nt .cv-sec + .cv-sec { margin-top: 68px; }
+.nt .cv-head {
+  display: flex; align-items: baseline; gap: 12px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--ink);
+}
+.nt .cv-head h2 { font-size: 22px; line-height: 1.4; font-weight: 500; letter-spacing: -.01em; color: var(--ink); }
+.nt .cv-head .n { font-size: 15px; line-height: 1.4; font-weight: 400; color: var(--g2); }
+.nt .cv-prof .cv-head h2 { font-size: 24px; }
+.nt .cv-prof .cv-head .mem { font-size: 16px; line-height: 1.4; font-weight: 400; color: var(--g1); }
+
+/* ── 해 묶음: 연도는 묶음에서 한 번, 선은 해와 해 사이에만 ── */
+.nt .cv-yr {
+  display: grid; grid-template-columns: var(--cv-year) minmax(0, 1fr);
+  padding: 9px 0 10px; border-top: 1px solid var(--line);
+}
+.nt .cv-head + .cv-yr { border-top: 0; padding-top: 13px; }
+.nt .cv-yr .y {
+  font-size: 16px; line-height: 1.6; font-weight: 500; color: var(--ink);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.nt .cv-yr ul { list-style: none; min-width: 0; }
+.nt .cv-yr li { font-size: 16px; line-height: 1.6; font-weight: 400; word-break: keep-all; overflow-wrap: anywhere; }
+.nt .cv-yr li + li { margin-top: 8px; }
+/* 한 건 = 한 흐름: 제목(먹) 바로 뒤에 장소(회색). 굵기는 같게 두고 색으로만 가른다 */
+/* 간격은 제목 뒤에 둔다 — 장소가 다음 줄로 넘어가도 줄 처음이 들여 쓰이지 않는다 */
+.nt .cv-yr .t { color: var(--ink); margin-right: .3em; }
+.nt .cv-yr .p { color: var(--g2); }
+
+/* ── 목차(넓은 화면): 오른쪽에 붙는다. 지금 보는 갈래만 먹색 · 굵게 ── */
+.nt .cv-toc { grid-column: 16/20; grid-row: 1; position: sticky; top: 100px; align-self: start; }
+.nt .cv-toc ul { list-style: none; border-left: 1px solid var(--line); }
+.nt .cv-toc a {
+  display: flex; align-items: baseline; gap: 8px;
+  margin-left: -1px; padding: 7px 0 7px 16px; border-left: 2px solid transparent;
+  font-size: 15px; line-height: 1.5; font-weight: 400; color: var(--g2);
+}
+.nt .cv-toc a .n { font-size: 14px; font-variant-numeric: tabular-nums; }
+.nt .cv-toc a:hover { color: var(--ink); }
+.nt .cv-toc a[aria-current] { color: var(--ink); font-weight: 500; border-left-color: var(--ink); }
+.nt .cv-toc a:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+
+/* ── 1023 이하: 목차가 헤더 바로 밑에 붙는 가로 줄이 된다 ── */
+@media (max-width: 1023px) {
+  .nt .cv { display: block; padding-top: 0; }
+  .nt .cv-body { margin: 36px var(--jeong) 0; }
+  .nt .cv-sec { scroll-margin-top: 124px; }
+  .nt .cv-toc {
+    top: 56px; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+    display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  }
+  /* 오른쪽 끝을 흐려 뒤에 갈래가 더 있음을 알린다. 끝까지 넘기면 여백 위라 글자를 가리지 않는다 */
+  .nt .cv-toc::after {
+    content: ''; position: sticky; right: 0; flex: none; width: 48px; margin-left: -48px;
+    background: linear-gradient(to right, transparent, var(--bg)); pointer-events: none;
+  }
+  .nt .cv-toc::-webkit-scrollbar { display: none; }
+  .nt .cv-toc ul { display: flex; gap: 24px; flex: none; padding: 0 56px 0 var(--jeong); border-left: 0; }
+  .nt .cv-toc a {
+    align-items: center; height: 44px; margin: 0; padding: 0; border-left: 0;
+    white-space: nowrap; font-size: 15px;
+  }
+  /* 굵기를 바꾸면 옆 칸이 밀리므로, 가로 줄에서는 먹색과 밑금으로만 알린다 */
+  .nt .cv-toc a[aria-current] { font-weight: 400; box-shadow: inset 0 -2px 0 var(--ink); }
+}
+
+/* ── 휴대폰: 연도를 묶음 머리로 올리고, 글은 폭을 다 쓴다 ── */
+@media (max-width: 767px) {
+  .nt .cv-body { margin-top: 28px; }
+  .nt .cv-toc { top: 64px; }
+  .nt .cv-toc ul { gap: 20px; }
+  .nt .cv-sec { scroll-margin-top: 128px; }
+  .nt .cv-sec + .cv-sec { margin-top: 56px; }
+  .nt .cv-head h2 { font-size: 20px; }
+  .nt .cv-prof .cv-head { flex-wrap: wrap; gap: 2px 12px; }
+  .nt .cv-prof .cv-head h2 { font-size: 21px; }
+  .nt .cv-yr { display: block; padding: 10px 0 12px; }
+  .nt .cv-head + .cv-yr { padding-top: 12px; }
+  .nt .cv-yr li { line-height: 1.55; }
+  .nt .cv-yr li + li { margin-top: 12px; }
+  /* 장소는 늘 다음 줄 — 제목 옆과 아래에 섞이면 한 건의 끝이 흐려진다 */
+  .nt .cv-yr .t { margin-right: 0; }
+  .nt .cv-yr .p { display: block; font-size: 15px; }
+}
+
+@media print {
+  .nt .cv { display: block; }
+  .nt .cv-toc { display: none; }
+}

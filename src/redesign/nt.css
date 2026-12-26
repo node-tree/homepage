@@ -332,30 +332,6 @@ body.nt-stage .nt header::after {
   .nt .gate .go { justify-self: start; padding: 9px 16px; }
 }
 
-/* ── CV 프로필 — 이력 행(.yrow)과 선질이 다른 윗자리(2026-08-30).
-   좌 = 단체명·구성원(본문 선질) · 우 = 연혁(Mono 연도 + 한 줄). 계선 하나로만 갈라 둔다. */
-.nt .prof { display: grid; grid-template-columns: repeat(20, 1fr); padding: 40px 0 0; }
-.nt .prof .who { grid-column: 2/9; }
-.nt .prof .nm { font-size: 23px; line-height: 1.35; color: var(--ink); letter-spacing: -.01em; }
-.nt .prof .mem { margin-top: 10px; font-size: 14px; line-height: 1.9; color: var(--g1); }
-.nt .prof .hist { grid-column: 10/17; border-left: 1px solid var(--line); padding-left: 24px; }
-.nt .prof .hrow {
-  display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: baseline;
-  padding: 4px 0; font-size: 13.5px; line-height: 1.85; color: var(--g1);
-}
-.nt .prof .hrow .y {
-  font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--g3); white-space: nowrap;
-}
-@media (max-width: 767px) {
-  .nt .prof { grid-template-columns: repeat(10, 1fr); padding-top: 28px; }
-  .nt .prof .who,
-  .nt .prof .hist { grid-column: 2/10; }
-  .nt .prof .nm { font-size: 19px; }
-  .nt .prof .hist {
-    border-left: 0; padding-left: 0; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line);
-  }
-  .nt .prof .hrow { grid-template-columns: 1fr; gap: 2px; padding: 7px 0; }
-}
 
 
 /* ── 도판 흐름 · 글줄 정렬(JustifiedFeed, 2026-08-30) ──
@@ -472,30 +448,6 @@ body.nt-stage .nt header::after {
 }
 .nt .nextwork a .k { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; color: var(--g3); }
 
-/* ── 아카이브 인덱스 ── */
-.nt .arch { display: grid; grid-template-columns: repeat(20, 1fr); }
-.nt .arch .anchors {
-  grid-column: 17/20; position: sticky; top: 96px; align-self: start;
-  font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--g3); line-height: 2.4;
-}
-.nt .arch .anchors b { display: block; color: var(--g2); font-weight: 400; margin-bottom: 8px; }
-.nt .arch .anchors .cnt { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 14px; line-height: 2.1; }
-.nt .arch .list { grid-column: 2/16; }
-.nt .yrow {
-  display: grid; grid-template-columns: 2fr 2.4fr 9fr 3fr; gap: 20px; padding: 11px 0;
-  border-bottom: 1px solid var(--line); font-size: 14px; align-items: baseline;
-  scroll-margin-top: 96px;                 /* 고정 헤더(56px) 가림 방지 — 앵커 점프 */
-}
-.nt .yrow .y { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; color: var(--ink); }
-.nt .yrow .y.dim { color: var(--line); }
-.nt .yrow .tag { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; color: var(--g3); }
-.nt .yrow .e { color: var(--g1); }
-.nt .yrow .e b { font-weight: 400; color: var(--ink); }
-.nt .yrow .pl { font-family: var(--mono); font-size: 11px; letter-spacing: .05em; color: var(--g2); }
-.nt .yrow .pl.absent { color: var(--line); }
-.nt .yrow.head { border-bottom: 2px solid var(--ink); padding-top: 44px; }
-.nt .yrow.head .tag { color: var(--ink); }
-
 /* ── About ── */
 .nt .about { display: grid; grid-template-columns: repeat(20, 1fr); padding: 0; }
 .nt .about .lft { grid-column: 2/8; }
@@ -559,12 +511,10 @@ body.nt-stage .nt header::after {
   .nt .item .cap { font-size: 13px; line-height: 1.85; }
   .nt .item .cap .m { font-size: 10px; gap: 12px; }
   .nt .index,
-  .nt .arch,
   .nt .about,
   .nt .detail,
   .nt .nextwork { grid-template-columns: repeat(10, 1fr); }
   .nt .index .rows,
-  .nt .arch .list,
   .nt .about .lft,
   .nt .about .rgt,
   .nt .detail .meta,
@@ -573,17 +523,13 @@ body.nt-stage .nt header::after {
   .nt .about .rgt { margin-top: 40px; }
   .nt .detail .meta { padding-left: 0; }
   .nt .detail { padding-top: 76px; /* 모바일 보행로(98~157px) 클리어런스 */ }
-  .nt .index .filt,
-  .nt .arch .anchors {
+  .nt .index .filt {
     grid-column: 2/10; position: static; display: flex; flex-wrap: wrap; gap: 14px;
     line-height: 1.9; margin-bottom: 22px;
   }
-  .nt .index .filt b,
-  .nt .arch .anchors b { margin-bottom: 0; }
-  .nt .index .filt .key,
-  .nt .arch .anchors .cnt { margin-top: 0; border-top: 0; padding-top: 0; flex-basis: 100%; }
-  .nt .row,
-  .nt .yrow { display: block; padding: 12px 0; }
+  .nt .index .filt b { margin-bottom: 0; }
+  .nt .index .filt .key { margin-top: 0; border-top: 0; padding-top: 0; flex-basis: 100%; }
+  .nt .row { display: block; padding: 12px 0; }
   .nt .row .t { display: inline-block; margin-bottom: 4px; font-size: 13.5px; }
   .nt .row .md,
   .nt .row .yr,
@@ -598,12 +544,6 @@ body.nt-stage .nt header::after {
   .nt .row .t.measured,
   .nt .row .t.stated,
   .nt .row .t.proxy { display: inline; }
-  .nt .yrow .y { display: inline-block; margin-right: 10px; font-size: 11px; }
-  .nt .yrow .tag { display: inline; margin-right: 10px; }
-  .nt .yrow .e { display: block; margin-top: 4px; font-size: 13.5px; }
-  .nt .yrow .pl { display: block; margin-top: 3px; font-size: 10.5px; }
-  .nt .yrow .pl.absent { display: none; }
-  .nt .yrow.head { padding-top: 32px; }
   .nt .metav {
     writing-mode: horizontal-tb; height: auto; font-family: var(--mono); font-size: 10.5px;
     letter-spacing: .05em; color: var(--g2); line-height: 2; margin-bottom: 26px;
@@ -624,7 +564,6 @@ body.nt-stage .nt header::after {
   .nt footer div,
   .nt footer div:first-child { grid-column: 2/10; margin-bottom: 16px; }
   .nt .sambe { gap: 16px; }
-  .nt .yrow { scroll-margin-top: 108px; }
 }
 
 /* ── 접근성 ── */
