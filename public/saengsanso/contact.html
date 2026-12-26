@@ -79,6 +79,34 @@ a.up:focus-visible{outline:2px solid var(--ink);outline-offset:8px}
   .cph{left:calc((var(--u)*(var(--W) - 112) - (100vw - var(--pad)*2))/2);top:auto;bottom:calc(var(--u)*(var(--H) - 736) - max(20px,var(--u)*20)*.03);width:calc(var(--u)*300)}
   .cph figcaption{font-size:max(20px,calc(var(--u)*20))}
 }
+@media (prefers-reduced-motion:no-preference){
+  .up .sh{animation:sun 6.5s ease-in-out infinite alternate}
+  .say .sy:nth-child(2) .sh{animation-delay:0.9s}
+  .say .sy:nth-child(3) .sh{animation-delay:1.8s}
+  .fl.rv{animation:drift 18s linear infinite}
+  @keyframes sun{from{transform:matrix(1,0,1.15,1.1,0,0)}to{transform:matrix(1,0,0.5,1.1,0,0)}}
+  @keyframes drift{0%{translate:0 0;opacity:1}68%{opacity:1}85%{translate:calc(var(--u)*23.7) calc(var(--u)*34.7);opacity:0}85.01%{translate:calc(var(--u)*-4.2) calc(var(--u)*-6.1);opacity:0}100%{translate:0 0;opacity:1}}
+}
+@media (prefers-reduced-motion:no-preference) and (min-width:900px){
+  @keyframes sun{from{transform:matrix(1,0,1.5,1.2,0,0)}to{transform:matrix(1,0,0.78,1.2,0,0)}}
+}
+@media (prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  .top{view-transition-name:top}
+  ::view-transition-group(top),::view-transition-new(top){animation:none}
+  ::view-transition-old(top){display:none}
+  ::view-transition-old(root){animation:vt-out .2s ease-in both}
+  ::view-transition-new(root){animation:vt-in .44s cubic-bezier(.2,.7,.2,1) .06s both}
+  @keyframes vt-out{to{opacity:0;transform:translate(18px,12px)}}
+  @keyframes vt-in{from{opacity:0;transform:translate(-18px,-12px)}}
+  .u{background:linear-gradient(currentColor,currentColor) no-repeat 100% var(--uy)/0 var(--ut);transition:background-size .4s cubic-bezier(.3,.6,.2,1)}
+  .top a.u:hover,.top nav a.u[aria-current],.land .u.hot,.land .n.u:focus-visible{text-decoration-line:none;background-size:100% var(--ut);background-position:0 var(--uy)}
+  .land a.n.u{padding-bottom:.3em;transition:color .15s ease,fill .15s ease,background-size .4s cubic-bezier(.3,.6,.2,1)}
+  .js.go .list .it .nm.u{transition:transform .18s ease-out,color .18s ease,background-size .4s cubic-bezier(.3,.6,.2,1)}
+  @media (hover:hover){a.it:hover .nm.u{text-decoration-line:none;background-size:100% var(--ut);background-position:0 var(--uy)}}
+  .wf{opacity:.35;translate:0 var(--wfd,23px)}
+  .wf.wf-in{opacity:1;translate:0 0;transition:translate .8s cubic-bezier(.2,.7,.2,1),opacity .6s ease}
+}
 </style>
 </head>
 <body>
@@ -113,5 +141,6 @@ a.up:focus-visible{outline:2px solid var(--ink);outline-offset:8px}
 <figure class="cph"><img alt="" width="1440" height="1436" src="/saengsanso/img/about-y2020-960.webp" srcset="/saengsanso/img/about-y2020-480.webp 480w, /saengsanso/img/about-y2020-960.webp 960w" sizes="(min-width:900px) 22vw, 90vw"><figcaption>장암 생산소, 2020</figcaption></figure>
 </div>
 </main>
+<script>(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)");rm.addEventListener&&rm.addEventListener("change",()=>location.reload());if(rm.matches)return;const root=document.documentElement,LV=2;root.style.setProperty("--wfd",[18,23,28][LV-1]+"px");const cx=document.createElement("canvas").getContext("2d");const mark=(sel,off,th,tw,snap)=>document.querySelectorAll(sel).forEach(el=>{const w=el.offsetWidth;if(!w)return;const cs=getComputedStyle(el),fs=parseFloat(cs.fontSize),g=document.createRange();g.selectNodeContents(el);const rs=g.getClientRects(),er=el.getBoundingClientRect(),k=er.width/w||1;if(!rs.length||rs[rs.length-1].bottom-rs[0].top>fs*1.9*k){el.classList.remove("u");return}cx.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const t=Math.max(1,Math.round(th<1?th*fs:th));let y=(rs[0].top-er.top)/k+cx.measureText("가").fontBoundingBoxAscent+(snap==null?off*fs:Math.round(off*fs))+tw;if(snap&&k>.99)y=Math.round(er.top+y+.01)-er.top;el.style.setProperty("--uy",y.toFixed(2)+"px");el.style.setProperty("--ut",t+"px");el.classList.add("u")});const marks=()=>{mark(".top a",.22,1,[-.5,0,0][0],null);mark(".land a.n",.16,.07,[-.5,0,0][1],false);mark(".js .list .it .nm",.16,.07,[-.5,0,0][2],true)};(document.fonts?document.fonts.ready:Promise.resolve()).then(marks);let mw=innerWidth;addEventListener("resize",()=>{if(innerWidth!==mw){mw=innerWidth;marks()}});const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const el=e.target;io.unobserve(el);el.classList.add("wf-in");setTimeout(()=>el.classList.remove("wf","wf-in"),1e3)}),{rootMargin:"0px 0px -7% 0px"});window.__settle=els=>{const H=innerHeight;for(const el of els)if(!el.classList.contains("wf")&&el.getBoundingClientRect().top>H*.93){el.classList.add("wf");io.observe(el)}};window.__marks=marks})();</script>
 </body>
 </html>
