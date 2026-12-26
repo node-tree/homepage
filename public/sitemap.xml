@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  실제 라우터 경로만 등재한다(src/App.tsx <Route> 기준). 2026-08-27 갱신.
+  실제 라우터 경로만 등재한다(src/App.tsx <Route> 기준). 2026-12-26 갱신.
   · v5 판식 + DB 내용: / · /about · /work · /work/:id · /commons · /commons/:id · /cv · /contact
   · /work/:id · /commons/:id 의 id = MongoDB 글 id(정본 = DB). 글이 늘면 여기도 갱신한다.
   · /index · /works-v5 · /about-v5 는 시안 URL — 라우터에서 /cv · /work · /about 로 넘긴다(미등재).
@@ -119,6 +119,21 @@
   </url>
   <url>
     <loc>https://nodetree.kr/work/6858a56ba793089c746ee8ea</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/work/6ad72a15e70dd373337cad3a</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/work/6acdeb3b4214e86d844e3e1b</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/work/6b2f2e9c834997a407983bf3</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -291,6 +306,121 @@
   </url>
   <url>
     <loc>https://nodetree.kr/commons/68589dac7446213b592e55fc</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6b2939cddb1d29f23e4da0a8</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6af6a76082d2186e1c3994d7</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6add9ae0cf9bd2641a519004</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6b2f2e9c834997a407983bf4</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6b2f2e9c834997a407983bf5</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6acedba5d081d28085f5a113</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6abca560aecb5fe420d331de</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6a893ae0d4cba8865a3ebdfb</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6a6c39e0b5595e11e7f8b0f8</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6a6c2bd02a11f2e5a59680f1</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6a6ae860910312039121918c</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6b2f2e9c834997a407983bf6</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6b2f2e9c834997a407983bf7</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6b2f2e9c834997a407983bf8</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6b2f2e9c834997a407983bf9</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6b2f2e9c834997a407983bfa</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6b2f2e9c834997a407983bfb</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6b2f2e9c834997a407983bfc</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6b2f2e9c834997a407983bfd</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6b2f2e9c834997a407983bfe</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6b2f2e9c834997a407983bff</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6b2f2e9c834997a407983c00</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nodetree.kr/commons/6b2f2e9c834997a407983c01</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
