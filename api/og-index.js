@@ -19,6 +19,7 @@ const HTML_CANDIDATES = [
 const TTL = 5 * 60 * 1000;
 const MAX_STALE = 60 * 60 * 1000; // 자료 서버가 멈췄을 때 옛 자료를 더 쓰는 한도
 const TIMEOUT = 3500;
+const BOT_WAIT = 15000;
 const memo = new Map();
 let cachedHtml = null;
 
@@ -35,12 +36,12 @@ function readBaseHtml() {
 
 const LISTS = ['work', 'filed'];
 /** { at, data, stale } 또는 null. fresh 면 메모리 · CDN 에 남은 목록을 건너뛴다(방금 올린 글을 404 로 답하지 않게). */
-async function api(name, fresh) {
+async function api(name, fresh, wait = TIMEOUT) {
   const hit = memo.get(name);
   const age = hit ? Date.now() - hit.at : Infinity;
   if (hit && age < (fresh ? 20 * 1000 : TTL)) return hit;
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT);
+  const timer = setTimeout(() => ctl.abort(), wait);
   try {
     const res = await fetch(`${process.env.NT_API_ORIGIN || seo.base}/api/${name}${fresh ? `?_=${Date.now()}` : ''}`, { signal: ctl.signal });
     if (!res.ok) throw new Error(String(res.status));
@@ -120,15 +121,15 @@ const listBody = (h, base, posts) => `<h1>${esc(h)}</h1><ul>${posts
 const seedOf = (name, got) => (got ? { seed: { at: got.at, [name]: got.data }, stale: got.stale } : {});
 
 /** 주소 → { meta, body, seed }. 모르는 글 번호면 404, 자료 서버가 멈춰 알 수 없으면 503. */
-async function resolve(pathname) {
+async function resolve(pathname, wait) {
   const clean = pathname.replace(/\/+$/, '').toLowerCase() || '/';
   const post = clean.match(/^\/(work|commons)\/([0-9a-f]{24})$/);
   if (post) {
     const name = post[1] === 'work' ? 'work' : 'filed';
-    let got = await api(name);
+    let got = await api(name, false, wait);
     let p = got && got.data.data.find((x) => x.id === post[2]);
     if (got && !p) {
-      got = await api(name, true);
+      got = await api(name, true, wait);
       p = got && got.data.data.find((x) => x.id === post[2]);
     }
     if (!got || (!p && got.stale)) return { url: clean, meta: null, status: 503 };
@@ -141,17 +142,17 @@ async function resolve(pathname) {
   const head = `<h1>${esc(meta.title)}</h1><p>${esc(page.description)}</p>`;
   if (clean === '/work' || clean === '/commons') {
     const name = clean === '/work' ? 'work' : 'filed';
-    const got = await api(name);
+    const got = await api(name, false, wait);
     if (!got) return { url: clean, meta, body: head };
     const posts = name === 'filed' ? byDate(got.data.data) : got.data.data;
     return { url: clean, meta, body: listBody(`노드트리 ${page.title}`, clean, posts), ...seedOf(name, got) };
   }
   if (clean === '/about') {
-    const got = await api('about');
+    const got = await api('about', false, wait);
     return { url: clean, meta, body: head + (got ? ps(paragraphs(got.data.data.htmlContent)) : ''), ...seedOf('about', got) };
   }
   if (clean === '/cv') {
-    const got = await api('cv');
+    const got = await api('cv', false, wait);
     return { url: clean, meta, body: head + (got ? ps(paragraphs(got.data.data.content)) : ''), ...seedOf('cv', got) };
   }
   return { url: clean, meta, body: head };
@@ -197,8 +198,13 @@ module.exports = async (req, res) => {
   }
   const pathname = new URL(req.url, 'http://x').pathname;
   let r = await resolve(pathname);
-  // 자료 서버가 막 깨어날 때는 첫 요청이 늦다. 사람은 화면이 스스로 다시 받지만 검색 로봇은 빈 쪽을 가져가므로 한 번 더 받는다.
-  if (!isWhole(r) && r.status !== 404 && BOT.test((req.headers && req.headers['user-agent']) || '')) r = await resolve(pathname);
+  // 자료 서버가 막 깨어날 때는 첫 요청이 늦다. 사람은 화면이 스스로 다시 받지만 검색 로봇은 빈 쪽을 가져가므로
+  // 더 오래 기다려 한 번 더 받고, 그래도 없으면 빈 쪽 대신 503 을 줘 나중에 다시 오게 한다.
+  const bot = BOT.test((req.headers && req.headers['user-agent']) || '');
+  if (bot && !isWhole(r) && !r.stale && (r.meta || r.status === 503)) {
+    r = await resolve(pathname, BOT_WAIT);
+    if (r.meta && !isWhole(r) && !r.stale) r = { ...r, status: 503 };
+  }
   res.statusCode = r.status || 200;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   // 묵은 판은 10초만 두고, 자료를 못 받은 판과 404 · 503 은 아예 남기지 않는다.
