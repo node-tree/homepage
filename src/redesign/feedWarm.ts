@@ -1,5 +1,5 @@
 import { workAPI, filedAPI } from '../services/api';
-import { sortPosts, DbPost } from './db';
+import { sortFor, DbPost } from './db';
 import { FEED_FIRST, FEED_SIZES, feedSrc, feedSrcSet } from './feedImage';
 
 // 목록 쪽(ART WORK · COMMONS) 미리 받기 — Header 가 필요할 때만 불러 쓴다(첫 화면 묶음을 키우지 않게).
@@ -24,7 +24,7 @@ export async function warmImages(kind: 'work' | 'filed') {
   try {
     const res = await (kind === 'work' ? workAPI : filedAPI).getAllPosts();
     if (!res?.success) { warmed.delete(key); return; }
-    for (const p of sortPosts(res.data as DbPost[]).slice(0, FEED_FIRST)) {
+    for (const p of sortFor(kind)(res.data as DbPost[]).slice(0, FEED_FIRST)) {
       if (!p.thumbnail) continue;
       // 붙이지 않은 <img> 도 sizes · srcset 으로 격자와 같은 폭을 고른다 → 같은 주소라 들어가면 캐시에서 바로 뜬다.
       const im = new Image();

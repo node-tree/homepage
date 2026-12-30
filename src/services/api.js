@@ -59,12 +59,12 @@ const cacheUtils = {
     }
   },
 
-  // 캐시에 데이터 저장
-  set: (key, data) => {
+  // 캐시에 데이터 저장 (at: 자료를 받은 때. 첫 HTML 에 실려 온 자료는 그때부터 나이를 센다)
+  set: (key, data, at = Date.now()) => {
     try {
       localStorage.setItem(key, JSON.stringify({
         data,
-        timestamp: Date.now()
+        timestamp: at
       }));
     } catch (e) {
       // localStorage 용량 초과 시 기존 캐시 정리
@@ -72,7 +72,7 @@ const cacheUtils = {
         localStorage.clear();
         localStorage.setItem(key, JSON.stringify({
           data,
-          timestamp: Date.now()
+          timestamp: at
         }));
       } catch (e2) {
         console.warn('캐시 저장 실패:', e2);
@@ -80,10 +80,11 @@ const cacheUtils = {
     }
   },
 
-  // 특정 캐시 삭제
+  // 특정 캐시 삭제 (글을 고친 뒤에 부른다. 고친 때를 남겨 옛 HTML 에 실린 자료를 쓰지 않게 한다)
   remove: (key) => {
     try {
       localStorage.removeItem(key);
+      localStorage.setItem(`nt_edited:${key}`, String(Date.now()));
     } catch (e) {
       // ignore
     }
@@ -152,6 +153,31 @@ const getHeaders = () => {
 
 // [async-parallel] 중복 요청 방지 래퍼 - 같은 URL 요청이 진행 중이면 기존 Promise 재사용
 // Response를 clone하여 반환해야 여러 곳에서 .json() 호출 가능
+// 서버가 첫 HTML 에 함께 보낸 자료(api/og-index.js 의 #nt-seed). 한 번만 읽는다.
+//   방금 고친 사람(markCdnDirty 5분)은 엣지에 남은 옛 HTML 을 볼 수 있으므로 쓰지 않는다.
+let ntSeed;
+const SEED_LAG = 15 * 60 * 1000; // /api 의 CDN 캐시(300초 + 600초)만큼은 고치기 전 글이 실려 올 수 있다
+const takeSeed = (name, cacheKey, refresh) => {
+  if (ntSeed === undefined) {
+    try {
+      const el = document.getElementById('nt-seed');
+      ntSeed = el ? JSON.parse(el.textContent) : {};
+    } catch (e) {
+      ntSeed = {};
+    }
+  }
+  const data = ntSeed[name] || null;
+  delete ntSeed[name];
+  if (!data) return null;
+  const at = Number(ntSeed.at) || 0;
+  try {
+    if (at < Number(localStorage.getItem(`nt_edited:${cacheKey}`) || 0) + SEED_LAG) return null;
+  } catch (e) { /* 저장소를 못 쓰는 환경 */ }
+  cacheUtils.set(cacheKey, data, at);
+  if (Date.now() - at > CACHE_DURATION) refresh();
+  return data;
+};
+
 const deduplicatedFetch = async (url, options = {}) => {
   const key = `${options.method || 'GET'}:${url}`;
 
@@ -235,6 +261,9 @@ export const workAPI = {
         return cached;
       }
     }
+
+    const seeded = !forceRefresh && takeSeed('work', CACHE_KEYS.WORK_POSTS, workAPI._backgroundRefreshPosts);
+    if (seeded) return seeded;
 
     const url = cdnBustUrl(`${API_BASE_URL}/work`, 'work_updated');
     const response = await deduplicatedFetch(url);
@@ -481,6 +510,9 @@ export const filedAPI = {
       }
     }
 
+    const seeded = !forceRefresh && takeSeed('filed', CACHE_KEYS.FILED_POSTS, filedAPI._backgroundRefreshPosts);
+    if (seeded) return seeded;
+
     const response = await deduplicatedFetch(`${API_BASE_URL}/filed`);
     if (!response.ok) {
       throw new Error('Failed to fetch posts');
@@ -678,6 +710,9 @@ export const aboutAPI = {
       }
     }
 
+    const seeded = !forceRefresh && takeSeed('about', CACHE_KEYS.ABOUT, aboutAPI._backgroundRefresh);
+    if (seeded) return seeded;
+
     const response = await deduplicatedFetch(`${API_BASE_URL}/about`);
     if (!response.ok) {
       throw new Error('Failed to fetch about content');
@@ -736,6 +771,9 @@ export const cvAPI = {
         return cached;
       }
     }
+
+    const seeded = !forceRefresh && takeSeed('cv', CACHE_KEYS.CV, cvAPI._backgroundRefresh);
+    if (seeded) return seeded;
 
     const response = await deduplicatedFetch(`${API_BASE_URL}/cv`);
     if (!response.ok) {

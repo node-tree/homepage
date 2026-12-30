@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import NtPage from '../components/NtPage';
+import { pageSeo } from '../seo';
 import '../home/home.css';
 
 // 첫 화면 = 수의보 〈열지 않는 서곡〉 원상(동심 · 밤굿, 작가 채택 2026-12-03). 지난 다라니 판은 /dharani.
@@ -13,9 +14,7 @@ const Home: React.FC = () => {
   return (
     <NtPage
       path="/"
-      title="NODE TREE · 사라진 것들이 돌아오는 방식"
-      description="뉴미디어 아티스트 이화영·정강현. 사라진 사물, 끊긴 이야기, 연고 없는 땅 곁에 살며 다른 맥락으로 옮겨 다시 발화하게 한다. 충남 부여."
-      keywords="NODE TREE, 노드트리, 이화영, 정강현, 공생직조, 이물, 위성악보, 미디어아트, 부여"
+      {...pageSeo('/')}
       hero={
         <section className="hero-slot hero-slot--full home-slot">
           <Suspense fallback={<div className="home-plate" aria-hidden />}>

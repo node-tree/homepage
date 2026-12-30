@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'rea
 import { useAuth } from '../../contexts/AuthContext';
 import { AdminLine, State } from '../components/bits';
 import NtPage from '../components/NtPage';
+import { pageSeo } from '../seo';
 import VerticalSeal from '../components/VerticalSeal';
 import { useCv } from '../db';
 import { useEditMode } from '../edit';
@@ -189,9 +190,7 @@ const CV: React.FC = () => {
   return (
     <NtPage
       path="/cv"
-      title="NODE TREE | CV — 이력"
-      description="이화영+정강현 NODE TREE의 전시 이력, 레지던시, 수상 내역."
-      keywords="NODE TREE CV, 이화영 이력, 정강현 이력, 전시 이력"
+      {...pageSeo('/cv')}
     >
       <section className="pagehead">
         <VerticalSeal place="head" mark="履歷" roman="CV" />

@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { AdminLine, State } from '../components/bits';
 import NtPage from '../components/NtPage';
+import { pageSeo } from '../seo';
 import VerticalSeal from '../components/VerticalSeal';
 import PlateImage from '../components/PlateImage';
 import RichHtml, { platesIn } from '../components/RichHtml';
@@ -37,9 +38,7 @@ const About: React.FC = () => {
   return (
     <NtPage
       path="/about"
-      title="NODE TREE | About — 소개"
-      description="NODE TREE(이화영+정강현)는 도시기록을 주제로 사운드, 영상, 설치 작업을 하는 뉴미디어 아티스트입니다."
-      keywords="NODE TREE 소개, 이화영, 정강현, 뉴미디어 아티스트"
+      {...pageSeo('/about')}
     >
       <section className="pagehead">
         <VerticalSeal place="head" mark="紹介" roman="ABOUT" />

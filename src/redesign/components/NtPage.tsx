@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import SeoHead from '../../components/SeoHead';
+import { BASE } from '../seo';
 import { ToastFromNav, ToastProvider } from '../edit';
 import { useReveal } from '../useReveal';
 import Footer from './Footer';
@@ -17,7 +18,6 @@ import '../reading.css';
 //   삼베 대리 신체는 라우트마다 언마운트되면 안 되므로 App 루트(Routes 바깥)에 있다.
 // ════════════════════════════════════════════════════════════════════════
 
-const BASE = 'https://nodetree.kr';
 // v5 공용 OG 카드 — 히어로 포스터(_workspace/02_hero/hero-poster.png)에서 뜬 1200x630.
 // 페이지가 따로 지정하지 않으면 5종 전부 이 카드를 쓴다.
 // 치수 메타(og:image:width/height)는 public/index.html 에 1벌만 둔다.

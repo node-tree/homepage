@@ -81,7 +81,7 @@ export function usePosts(kind: Kind): Async<DbPost[]> {
   return useAsync<DbPost[]>(async () => {
     const res = await apiOf(kind).getAllPosts();
     if (!res.success) throw new Error(res.message || '글을 불러오는데 실패했습니다.');
-    return sortPosts(res.data as DbPost[]);
+    return sortFor(kind)(res.data as DbPost[]);
   }, [kind]);
 }
 
@@ -225,3 +225,23 @@ export function yearLabel(post: DbPost): string {
 export function sortPosts(posts: DbPost[]): DbPost[] {
   return [...posts].sort((a, b) => Number(postYear(b)) - Number(postYear(a)) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 }
+
+/** 열린 날(yyyymmdd). 크레딧의 일시 · 기간 · 상영 · 펴낸날에서 그 해의 첫 날짜를 읽는다. 달이나 날을 모르면 그 자리는 0.
+ *  api/og-index.js 의 openedOn 과 같아야 한다. */
+export function openedOn(post: DbPost): number {
+  const year = postYear(post);
+  if (!year) return 0;
+  for (const c of post.credits ?? []) {
+    if (!/일시|기간|상영|펴낸날|^\d{4}$/.test(c.k)) continue;
+    const m = c.v.match(new RegExp(`${year}\\.\\s*(\\d{1,2})(?!\\d)(?:\\.\\s*(\\d{1,2})(?!\\d))?`));
+    if (m && Number(m[1]) >= 1 && Number(m[1]) <= 12 && Number(m[2] || 0) <= 31) return Number(year) * 10000 + Number(m[1]) * 100 + Number(m[2] || 0);
+  }
+  return Number(year) * 10000;
+}
+
+/** 커먼즈는 연도와 날짜순(새것 먼저, 2026-12-30 작가). 날짜가 같을 때만 손으로 정한 순서를 쓴다. */
+export function sortByDate(posts: DbPost[]): DbPost[] {
+  return [...posts].sort((a, b) => openedOn(b) - openedOn(a) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+}
+
+export const sortFor = (kind: Kind) => (kind === 'filed' ? sortByDate : sortPosts);

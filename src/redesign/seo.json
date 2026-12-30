@@ -1,0 +1,55 @@
+{
+  "base": "https://www.nodetree.kr",
+  "suffix": "노드트리 NODE TREE",
+  "image": "/redesign/og.jpg",
+  "pages": {
+    "/": {
+      "title": "노드트리 NODE TREE",
+      "description": "노드트리 NODE TREE는 뉴미디어 아티스트 이화영과 정강현이 함께하는 팀입니다. 2020년부터 충남 부여에서 대안예술공간 생산소를 운영하며 도시기록을 주제로 사운드, 영상, 설치 작업을 합니다.",
+      "keywords": "노드트리, NODE TREE, 이화영, 정강현, 생산소, 미디어아트, 사운드아트, 도시기록, 부여"
+    },
+    "/about": {
+      "title": "소개",
+      "description": "노드트리 소개. 2016년 서울에서 결성해 2020년 충남 부여에 자리 잡은 이화영과 정강현의 이야기, 대안예술공간 생산소와 이소 문화예술학교.",
+      "keywords": "노드트리 소개, 이화영, 정강현, 생산소, 이소 문화예술학교"
+    },
+    "/work": {
+      "title": "작품",
+      "description": "노드트리의 사운드, 영상, 설치 작품 목록. 위성악보시리즈, 코로시아, 유기적공명: 에디아포닉, Reconnect: 낙원식당 등.",
+      "keywords": "노드트리 작품, 위성악보시리즈, 코로시아, 에디아포닉, 낙원식당"
+    },
+    "/commons": {
+      "title": "커먼즈",
+      "description": "노드트리가 마을 주민, 농부, 청소년과 함께 만든 문화예술교육과 커뮤니티 작업의 기록.",
+      "keywords": "노드트리 커먼즈, 문화예술교육, 커뮤니티 아트, 생산소, 부여"
+    },
+    "/cv": {
+      "title": "이력",
+      "description": "노드트리 이화영과 정강현의 전시, 공연, 레지던시, 수상 이력.",
+      "keywords": "노드트리 이력, 이화영 이력, 정강현 이력, 전시 이력"
+    },
+    "/contact": {
+      "title": "연락처",
+      "description": "노드트리 연락처와 인스타그램, 유튜브. 충남 부여.",
+      "keywords": "노드트리 연락처, 생산소, 부여"
+    }
+  },
+  "organization": {
+    "@context": "http://schema.org",
+    "@type": "Organization",
+    "name": "노드트리",
+    "alternateName": ["NODE TREE", "노드 트리"],
+    "url": "https://www.nodetree.kr/",
+    "logo": "https://www.nodetree.kr/logo.png",
+    "foundingDate": "2016",
+    "member": [
+      { "@type": "Person", "name": "이화영" },
+      { "@type": "Person", "name": "정강현" }
+    ],
+    "sameAs": [
+      "https://blog.naver.com/mcwjd",
+      "https://www.instagram.com/node.tree",
+      "https://www.youtube.com/channel/UCTh5ANGIPlNLPdyC31LarUw"
+    ]
+  }
+}

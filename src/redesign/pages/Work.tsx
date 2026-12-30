@@ -3,6 +3,7 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { AdminLine, State } from '../components/bits';
 import NtPage from '../components/NtPage';
+import { pageSeo } from '../seo';
 import { CollectionHead, YearFilter } from '../components/CollectionHead';
 import JustifiedFeed, { FeedEntry } from '../components/JustifiedFeed';
 import { DbHeader, usePosts, useHeader, postYear, yearLabel } from '../db';
@@ -51,9 +52,7 @@ const Work: React.FC = () => {
   return (
     <NtPage
       path="/work"
-      title="NODE TREE | Work — 작품"
-      description="NODE TREE의 사운드, 영상, 설치 작품 목록. 위성악보, 에디아포닉, 낙원식당 등."
-      keywords="NODE TREE 작품, 위성악보, 에디아포닉, 낙원식당, 사운드 설치"
+      {...pageSeo('/work')}
     >
       <CollectionHead header={header} count={list.length} />
 

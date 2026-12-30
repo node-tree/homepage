@@ -1,9 +1,10 @@
-import React, { Suspense, lazy, useMemo } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { AdminLine, State } from '../components/bits';
 import MiniClock from '../components/MiniClock';
 import NtPage from '../components/NtPage';
+import { postSeo } from '../seo';
 import PhotoEssay from '../components/PhotoEssay';
 import PdfAttachments from '../components/PdfAttachment';
 import RichHtml from '../components/RichHtml';
@@ -11,7 +12,7 @@ import { DetailVideo, orderDetail } from '../components/detailOrder';
 import attachments from '../pdfAttachments.json';
 import elsewhere from '../data/elsewhere.json';
 import VerticalMeta from '../components/VerticalMeta';
-import { DbPost, Kind, usePosts, useResearchSynced, yearLabel } from '../db';
+import { DbPost, Kind, freshPost, usePosts, useResearchSynced, yearLabel } from '../db';
 import { useEditMode } from '../edit';
 
 // 상세의 편집 문 — 편집 모드에서만 내려받는다.
@@ -42,7 +43,19 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
 
   const list: DbPost[] = posts ?? [];
   const i = list.findIndex((p) => p.id === id);
-  const post = i >= 0 ? list[i] : null;
+
+  // 목록은 브라우저 · CDN 에 몇 분 남아 있다. 목록에 없으면 방금 올린 글일 수 있어 한 번 직접 묻고, 정말 없을 때만 목록으로 보낸다.
+  const [late, setLate] = useState<{ id: string; post: DbPost | null } | null>(null);
+  const missing = !!posts && i < 0;
+  useEffect(() => {
+    if (!missing) return undefined;
+    let alive = true;
+    freshPost(kind, id)
+      .then((p) => { if (alive) setLate({ id, post: p }); })
+      .catch(() => { if (alive) setLate({ id, post: null }); });
+    return () => { alive = false; };
+  }, [missing, kind, id]);
+  const post = i >= 0 ? list[i] : (late?.id === id ? late.post : null);
 
   const media = useMemo(() => orderDetail(post), [post]);
   const pdfs = attachments.filter(item => item.postId === post?.id);
@@ -53,7 +66,7 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
     {item.title && <h3>{item.title}</h3>}
   </div>;
 
-  if (posts && !post) return <Navigate to={base} replace />;
+  if (missing && late?.id === id && !late.post) return <Navigate to={base} replace />;
 
   const prev = i > 0 ? list[i - 1] : null;
   const next = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
@@ -62,11 +75,9 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
   return (
     <NtPage
       path={`${base}/${id}`}
-      title={post ? `NODE TREE | ${post.title}` : 'NODE TREE'}
-      description={post ? `${post.title} — ${label} · ${yearLabel(post)}` : 'NODE TREE'}
-      keywords={post ? `NODE TREE, ${post.title}, 이화영, 정강현` : undefined}
+      {...(post ? postSeo(kind, post, yearLabel(post)) : { title: '노드트리 NODE TREE', description: '노드트리 NODE TREE' })}
     >
-      {loading && <State text="LOADING · 기록을 불러오는 중…" />}
+      {(loading || (missing && !post)) && <State text="LOADING · 기록을 불러오는 중…" />}
       {error && <State text={`ERROR · ${error}`} onRetry={reload} />}
 
       {post && (

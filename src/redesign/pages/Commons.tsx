@@ -3,6 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { AdminLine, State } from '../components/bits';
 import NtPage from '../components/NtPage';
+import { pageSeo } from '../seo';
 import { CollectionHead, YearFilter } from '../components/CollectionHead';
 import JustifiedFeed, { FeedEntry } from '../components/JustifiedFeed';
 import { DbHeader, usePosts, useHeader, postYear, yearLabel } from '../db';
@@ -49,9 +50,7 @@ const Commons: React.FC = () => {
   return (
     <NtPage
       path="/commons"
-      title="NODE TREE | Commons — 공유지"
-      description="NODE TREE의 공유 자료 및 리소스. 마을 주민·농부·청소년이 함께 만든 창작 커먼즈의 기록."
-      keywords="NODE TREE 커먼즈, 문화예술교육, 커뮤니티, 생산소"
+      {...pageSeo('/commons')}
     >
       <CollectionHead header={header} count={list.length} commons />
 

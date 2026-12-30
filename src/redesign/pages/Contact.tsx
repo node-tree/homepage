@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useState } from 'react';
 import { AdminLine, State } from '../components/bits';
 import NtPage from '../components/NtPage';
+import { pageSeo } from '../seo';
 import VerticalSeal from '../components/VerticalSeal';
 import { useContact } from '../db';
 import { useEditMode } from '../edit';
@@ -65,9 +66,7 @@ const Contact: React.FC = () => {
   return (
     <NtPage
       path="/contact"
-      title="NODE TREE | Contact — 연락처"
-      description="NODE TREE에 문의하기. 협업 및 전시 문의를 환영합니다."
-      keywords="NODE TREE 연락처, 문의, 협업"
+      {...pageSeo('/contact')}
     >
       <section className="pagehead">
         <VerticalSeal place="head" mark="連絡" roman="CONTACT" />
