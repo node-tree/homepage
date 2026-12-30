@@ -184,6 +184,9 @@ function render(base, r) {
   return out;
 }
 
+const BOT = /yeti|bot|crawl|spider|slurp|daumoa|facebookexternalhit|kakaotalk-scrap/i;
+const isWhole = (r) => !!(r.meta && !r.stale && (r.seed || r.url === '/' || r.url === '/contact'));
+
 module.exports = async (req, res) => {
   const base = readBaseHtml();
   if (!base) {
@@ -193,12 +196,14 @@ module.exports = async (req, res) => {
     return;
   }
   const pathname = new URL(req.url, 'http://x').pathname;
-  const r = await resolve(pathname);
+  let r = await resolve(pathname);
+  // 자료 서버가 막 깨어날 때는 첫 요청이 늦다. 사람은 화면이 스스로 다시 받지만 검색 로봇은 빈 쪽을 가져가므로 한 번 더 받는다.
+  if (!isWhole(r) && r.status !== 404 && BOT.test((req.headers && req.headers['user-agent']) || '')) r = await resolve(pathname);
   res.statusCode = r.status || 200;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  // 자료를 못 받았거나 묵은 판은 오래 두지 않고, 404 · 503 은 아예 남기지 않는다.
-  const whole = r.meta && !r.stale && (r.seed || r.url === '/' || r.url === '/contact');
-  if (r.status) res.setHeader('Cache-Control', 'no-store');
+  // 묵은 판은 10초만 두고, 자료를 못 받은 판과 404 · 503 은 아예 남기지 않는다.
+  const whole = isWhole(r);
+  if (r.status || (!whole && !r.stale)) res.setHeader('Cache-Control', 'no-store');
   else res.setHeader('Cache-Control', whole ? 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600' : 'public, max-age=0, s-maxage=10');
   if (r.status === 503) res.setHeader('Retry-After', '30');
   res.end(render(base, r));
