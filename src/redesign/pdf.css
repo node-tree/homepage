@@ -60,3 +60,17 @@
   .pdf-navigation form { gap: 6px; }
   .pdf-pagination { gap: 6px 12px; }
 }
+
+/* ── 「포트폴리오」 칸(PortfolioCard): 칸 머리가 선을 가지므로 카드의 위 선은 걷는다.
+   열람 · 내려받기가 이 칸의 일이라 글자를 본문에 가깝게 키운다 ── */
+.nt .pf-card > b {
+  display: block; font-family: var(--kr); font-size: 13px; line-height: 1.85; font-weight: 400; letter-spacing: .02em; color: var(--g2);
+  padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-bottom: 16px;
+}
+.nt .pf-card .pdf-attachment { border-top: 0; padding-top: 4px; margin-top: 0; }
+.nt .pf-card .pdf-meta { font-size: 13px; }
+.nt .pf-card .pdf-actions a, .nt .pf-card .pdf-actions button { font-size: 16px; gap: 10px; border-bottom-color: var(--g3); }
+@media (max-width: 767px) {
+  .nt .pf-card .pdf-meta { font-family: var(--sans); }
+  .nt .pf-card .pdf-actions a, .nt .pf-card .pdf-actions button { font-size: 15px; gap: 6px; }
+}

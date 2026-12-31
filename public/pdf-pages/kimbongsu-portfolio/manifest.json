@@ -1,0 +1,378 @@
+{
+  "version": 1,
+  "sourceSha256": "935412e4af0f01705d265c95f2fad258f6858c3c7522f3c30a7420b073aab2f8",
+  "sourceBytes": 31060545,
+  "pageCount": 61,
+  "longEdge": 1600,
+  "quality": 88,
+  "previewBytes": 8402322,
+  "cover": "/pdf-pages/kimbongsu-portfolio/cover.webp",
+  "pages": [
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p001.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 45908
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p002.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 291166
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p003.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 71158
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p004.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 126530
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p005.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 88670
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p006.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 132324
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p007.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 179392
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p008.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 58342
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p009.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 54620
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p010.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 91056
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p011.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 26586
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p012.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 121398
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p013.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 143638
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p014.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 204692
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p015.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 156816
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p016.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 388586
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p017.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 170144
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p018.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 45568
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p019.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 70032
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p020.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 47714
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p021.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 192826
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p022.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 259664
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p023.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 94978
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p024.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 104732
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p025.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 78578
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p026.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 79704
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p027.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 54618
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p028.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 88514
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p029.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 348522
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p030.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 91070
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p031.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 288240
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p032.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 215712
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p033.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 143824
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p034.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 101006
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p035.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 112896
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p036.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 90760
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p037.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 59182
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p038.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 172966
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p039.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 267386
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p040.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 239062
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p041.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 70536
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p042.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 279784
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p043.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 95978
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p044.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 48930
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p045.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 45756
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p046.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 64734
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p047.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 154092
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p048.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 98960
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p049.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 145346
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p050.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 80016
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p051.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 81058
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p052.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 152016
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p053.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 535190
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p054.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 133260
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p055.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 99496
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p056.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 62466
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p057.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 254028
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p058.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 109890
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p059.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 53726
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p060.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 76654
+    },
+    {
+      "src": "/pdf-pages/kimbongsu-portfolio/p061.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 161826
+    }
+  ]
+}

@@ -33,7 +33,8 @@
       "config": {
         "includeFiles": [
           "build/index.html",
-          "src/redesign/seo.json"
+          "src/redesign/seo.json",
+          "src/redesign/data/kimbongsu.json"
         ]
       }
     },
@@ -205,7 +206,35 @@
       }
     },
     {
-      "src": "/(?:(?:about|work|commons|cv|contact)/?|(?:work|commons)/[0-9a-f]{24}/?)?",
+      "src": "/portfolio/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?nodetree\\.kr"
+        }
+      ],
+      "status": 307,
+      "headers": {
+        "Location": "/pdf/nodetree-portfolio.pdf?v=c1759958",
+        "Cache-Control": "no-cache"
+      }
+    },
+    {
+      "src": "/portfolio/kimbongsu/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?nodetree\\.kr"
+        }
+      ],
+      "status": 307,
+      "headers": {
+        "Location": "/pdf/kimbongsu-portfolio.pdf?v=935412e4",
+        "Cache-Control": "no-cache"
+      }
+    },
+    {
+      "src": "/(?:(?:about|work|commons|cv|contact|artists/kimbongsu)/?|(?:work|commons)/[0-9a-f]{24}/?)?",
       "has": [
         {
           "type": "host",

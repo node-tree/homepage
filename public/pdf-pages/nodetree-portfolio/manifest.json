@@ -1,0 +1,642 @@
+{
+  "version": 1,
+  "sourceSha256": "c175995896f7d193bdc38b58971bc51c22d22bb9f85e3449811ba8a07106cbda",
+  "sourceBytes": 57700320,
+  "pageCount": 105,
+  "longEdge": 1600,
+  "quality": 88,
+  "previewBytes": 18897484,
+  "cover": "/pdf-pages/nodetree-portfolio/cover.webp",
+  "pages": [
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p001.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 81454
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p002.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 148476
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p003.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 132192
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p004.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 75452
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p005.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 205716
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p006.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 359682
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p007.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 160896
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p008.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 232884
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p009.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 139622
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p010.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 303798
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p011.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 131172
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p012.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 119356
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p013.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 136202
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p014.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 41328
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p015.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 88134
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p016.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 186204
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p017.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 136770
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p018.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 108438
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p019.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 140224
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p020.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 79984
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p021.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 91694
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p022.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 294278
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p023.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 60822
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p024.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 452956
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p025.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 530600
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p026.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 274622
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p027.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 287056
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p028.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 203954
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p029.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 267168
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p030.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 163254
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p031.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 88052
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p032.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 218988
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p033.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 249778
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p034.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 53984
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p035.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 174088
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p036.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 155470
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p037.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 604498
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p038.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 187862
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p039.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 150366
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p040.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 169420
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p041.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 250724
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p042.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 80348
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p043.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 23882
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p044.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 82896
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p045.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 164284
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p046.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 165292
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p047.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 123234
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p048.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 164206
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p049.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 128880
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p050.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 175124
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p051.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 150480
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p052.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 135710
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p053.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 199184
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p054.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 291290
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p055.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 127324
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p056.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 104292
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p057.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 114788
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p058.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 170556
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p059.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 151504
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p060.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 160854
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p061.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 212420
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p062.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 128428
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p063.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 90514
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p064.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 302578
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p065.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 127548
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p066.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 272266
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p067.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 208036
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p068.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 142598
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p069.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 298000
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p070.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 292850
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p071.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 290684
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p072.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 191082
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p073.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 376850
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p074.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 247040
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p075.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 496714
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p076.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 293992
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p077.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 323018
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p078.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 505560
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p079.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 336584
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p080.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 118802
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p081.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 196312
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p082.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 124720
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p083.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 128722
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p084.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 171382
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p085.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 292056
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p086.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 154912
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p087.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 150706
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p088.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 216830
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p089.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 102076
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p090.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 195672
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p091.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 142368
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p092.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 71242
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p093.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 72020
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p094.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 65128
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p095.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 75112
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p096.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 76618
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p097.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 75478
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p098.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 113776
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p099.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 121250
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p100.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 71350
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p101.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 47682
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p102.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 51872
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p103.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 64718
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p104.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 30976
+    },
+    {
+      "src": "/pdf-pages/nodetree-portfolio/p105.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 177196
+    }
+  ]
+}

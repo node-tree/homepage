@@ -34,5 +34,23 @@
     "pdfUrl": "/pdf/장암_물이기억하는자리.pdf",
     "downloadName": "장암_물이기억하는자리.pdf",
     "manifestUrl": "/pdf-pages/jangam/manifest.json"
+  },
+  {
+    "id": "nodetree-portfolio",
+    "postId": "about",
+    "title": "노드 트리 포트폴리오",
+    "kind": "2026년 12월",
+    "pdfUrl": "/pdf/nodetree-portfolio.pdf?v=c1759958",
+    "downloadName": "노드트리_포트폴리오.pdf",
+    "manifestUrl": "/pdf-pages/nodetree-portfolio/manifest.json"
+  },
+  {
+    "id": "kimbongsu-portfolio",
+    "postId": "kimbongsu",
+    "title": "김봉수 포트폴리오",
+    "kind": "2026년 12월",
+    "pdfUrl": "/pdf/kimbongsu-portfolio.pdf?v=935412e4",
+    "downloadName": "김봉수_포트폴리오.pdf",
+    "manifestUrl": "/pdf-pages/kimbongsu-portfolio/manifest.json"
   }
 ]

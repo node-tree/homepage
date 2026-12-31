@@ -127,7 +127,7 @@ function PdfViewer({ item, manifest, onClose }: { item: Attachment; manifest: Ma
   </dialog>, document.body);
 }
 
-function AttachmentCard({ item }: { item: Attachment }) {
+function AttachmentCard({ item, coverSizes }: { item: Attachment; coverSizes?: string }) {
   const [manifest, setManifest] = useState<Manifest | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -146,7 +146,9 @@ function AttachmentCard({ item }: { item: Attachment }) {
   }, [item.manifestUrl, attempt]);
   return <section className="pdf-attachment" aria-label={`${item.title} ${item.kind}`}>
     <div className="pdf-cover">
-      {manifest && <img src={manifest.cover} width={manifest.pages[0].width} height={manifest.pages[0].height}
+      {/* 표지를 크게 쓰는 자리(coverSizes)에서는 첫 쪽 큰 그림을 골라 받게 한다 */}
+      {manifest && <img src={manifest.cover} sizes={coverSizes}
+        srcSet={coverSizes && `${manifest.cover} 360w, ${manifest.pages[0].src} ${manifest.pages[0].width}w`} width={manifest.pages[0].width} height={manifest.pages[0].height}
         alt={`${item.title} ${item.kind} 표지`} loading="lazy" onError={event => { event.currentTarget.style.visibility = 'hidden'; }} />}
     </div>
     <div className="pdf-info">
@@ -164,6 +166,14 @@ function AttachmentCard({ item }: { item: Attachment }) {
   </section>;
 }
 
-export default function PdfAttachments({ postId }: { postId: string }) {
-  return <>{attachments.filter(item => item.postId === postId).map(item => <AttachmentCard key={item.id} item={item} />)}</>;
+/** 「포트폴리오」 칸: 머리 + 선 + 카드. ABOUT · CV · 함께하는 예술가 쪽이 같은 생김새로 쓴다. */
+export function PortfolioCard({ postId, className = '', coverSizes }: { postId: string; className?: string; coverSizes?: string }) {
+  return <div className={`pf-card ${className}`.trim()}>
+    <b>포트폴리오</b>
+    <PdfAttachments postId={postId} coverSizes={coverSizes} />
+  </div>;
+}
+
+export default function PdfAttachments({ postId, coverSizes }: { postId: string; coverSizes?: string }) {
+  return <>{attachments.filter(item => item.postId === postId).map(item => <AttachmentCard key={item.id} item={item} coverSizes={coverSizes} />)}</>;
 }

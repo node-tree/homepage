@@ -3,6 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { AdminLine, State } from '../components/bits';
 import NtPage from '../components/NtPage';
 import { pageSeo } from '../seo';
+import { PortfolioCard } from '../components/PdfAttachment';
 import VerticalSeal from '../components/VerticalSeal';
 import { useCv } from '../db';
 import { useEditMode } from '../edit';
@@ -226,6 +227,10 @@ const CV: React.FC = () => {
               </ul>
             </nav>
           )}
+
+          {/* ABOUT 과 같은 카드(자료 postId "about"). 넓은 화면 = 오른쪽 칸 맨 위(목차는 그 아래), 좁은 화면 = 이력 앞.
+              파일 바꾸기: scripts/swap-portfolio.py */}
+          <PortfolioCard postId="about" className="cv-pf" coverSizes="(min-width: 1024px) min(480px, 25vw), 112px" />
 
           <div className="cv-body">
             {profile && (

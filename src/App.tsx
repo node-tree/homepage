@@ -44,6 +44,7 @@ const NtCommons = lazy(() => import('./redesign/pages/Commons'));
 const NtCommonsDetail = lazy(() => import('./redesign/pages/CommonsDetail'));
 const NtCV = lazy(() => import('./redesign/pages/CV'));
 const NtContact = lazy(() => import('./redesign/pages/Contact'));
+const NtArtist = lazy(() => import('./redesign/pages/Artist'));
 const NtNotFound = lazy(() => import('./redesign/pages/NotFound'));
 // v5 내장 편집 — 글 작성/수정 풀페이지(/work/new · /work/:id/edit · /commons/…).
 // 로그인하지 않았으면 컴포넌트 안에서 /login?next= 로 돌린다.
@@ -196,6 +197,8 @@ function App() {
               />
               <Route path="/cv" element={ntBoot(<NtCV />)} />
               <Route path="/contact" element={ntBoot(<NtContact />)} />
+              {/* 함께하는 예술가 — ABOUT 에서 들어온다(주 메뉴에는 두지 않는다) */}
+              <Route path="/artists/kimbongsu" element={ntBoot(<NtArtist />)} />
               {/* ── 구 URL 보존 리다이렉트 ──
                   /works-v5 · /about-v5 · /index 는 v5 정적 시안이었고, /legacy(/…) 는
                   2026-08-31 걷어낸 구 판식이다. 색인·외부 링크·북마크가 남아 있으므로

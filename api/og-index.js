@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const seo = require('../src/redesign/seo.json');
+const kbs = require('../src/redesign/data/kimbongsu.json');
 
 const HTML_CANDIDATES = [
   path.join(process.cwd(), 'build', 'index.html'),
@@ -114,6 +115,16 @@ function openedOn(p) {
 }
 const byDate = (posts) => [...posts].sort((a, b) => openedOn(b) - openedOn(a) || (a.sortOrder || 0) - (b.sortOrder || 0));
 
+/** 함께하는 예술가 — 글 정본은 src/redesign/data 의 자료 파일이다(DB 아님). */
+function artistBody(a) {
+  const out = [`<h2>${esc(a.statement.join(' '))}</h2>`, ps(a.concept)];
+  for (const w of a.works) out.push(`<h2>${esc(w.title)} ${esc(w.year)}</h2>`, ps([w.line.join(' '), w.text, ...w.caption]));
+  out.push('<h2>노드트리와 함께</h2>', ps([a.together.lead]), `<ul>${[...a.together.works, ...a.together.commons]
+    .map((w) => `<li><a href="${esc(w.to)}">${esc(w.title)}</a> ${esc(w.year)}</li>`).join('')}</ul>`, ps([a.bio]));
+  for (const c of a.cv) out.push(`<h2>${esc(c.label)}</h2><ul>${c.rows.map((r) => `<li>${esc(r.join(' '))}</li>`).join('')}</ul>`);
+  return out.join('');
+}
+
 const NAV = Object.keys(seo.pages).map((k) => `<li><a href="${k}">${esc(seo.pages[k].title)}</a></li>`).join('');
 const listBody = (h, base, posts) => `<h1>${esc(h)}</h1><ul>${posts
   .map((p) => `<li><a href="${base}/${esc(p.id)}">${esc(p.title)}</a> ${esc([yearLabel(p), p.summary].filter(Boolean).join(' '))}</li>`).join('')}</ul>`;
@@ -155,6 +166,7 @@ async function resolve(pathname, wait) {
     const got = await api('cv', false, wait);
     return { url: clean, meta, body: head + (got ? ps(paragraphs(got.data.data.content)) : ''), ...seedOf('cv', got) };
   }
+  if (clean === '/artists/kimbongsu') return { url: clean, meta, image: kbs.og, body: head + artistBody(kbs) };
   return { url: clean, meta, body: head };
 }
 
@@ -177,6 +189,11 @@ function render(base, r) {
     out = setMeta(out, 'name', 'twitter:description', description);
   }
   out = setMeta(out, 'property', 'og:url', url);
+  if (r.image) {
+    out = setMeta(out, 'property', 'og:image', seo.base + r.image.src);
+    out = setMeta(out, 'property', 'og:image:alt', r.image.alt);
+    out = setMeta(out, 'name', 'twitter:image', seo.base + r.image.src);
+  }
   out = out.replace(/(<link[^>]*rel="canonical"[^>]*href=")[^"]*(")/i, (_, a, b) => a + esc(url) + b);
   const ld = r.url === '/' ? `<script type="application/ld+json">${toJson(seo.organization)}</script>` : '';
   if (ld) out = out.replace(/<\/head>/i, () => `${ld}</head>`);
@@ -186,7 +203,7 @@ function render(base, r) {
 }
 
 const BOT = /yeti|bot|crawl|spider|slurp|daumoa|facebookexternalhit|kakaotalk-scrap/i;
-const isWhole = (r) => !!(r.meta && !r.stale && (r.seed || r.url === '/' || r.url === '/contact'));
+const isWhole = (r) => !!(r.meta && !r.stale && (r.seed || r.url === '/' || r.url === '/contact' || r.url === '/artists/kimbongsu'));
 
 module.exports = async (req, res) => {
   const base = readBaseHtml();

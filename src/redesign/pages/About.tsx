@@ -8,6 +8,16 @@ import PlateImage from '../components/PlateImage';
 import RichHtml, { platesIn } from '../components/RichHtml';
 import { useAbout } from '../db';
 import { useEditMode } from '../edit';
+import { Link } from 'react-router-dom';
+import { PortfolioCard } from '../components/PdfAttachment';
+import pdfAttachments from '../pdfAttachments.json';
+import kimbongsu from '../data/kimbongsu.json';
+import '../artist.css';
+
+// 오른쪽 칸 「함께하는 예술가」에 서는 사람들(소개 쪽이 있는 사람만).
+const ARTISTS = [{ ...kimbongsu, to: '/artists/kimbongsu' }];
+// 포트폴리오 자료가 아직 없으면 칸 머리만 서지 않게 칸째 접는다.
+const hasPortfolio = pdfAttachments.some((item) => item.postId === 'about');
 
 // 제자리 편집기(BlockEditor 포함)는 편집 모드에서만 내려받는다.
 const AboutEdit = lazy(() => import('../edit/AboutEdit'));
@@ -96,6 +106,37 @@ const About: React.FC = () => {
                   <PlateImage src={null} alt="도판 없음" ratio="3/2" note="ABSENT · 도판 미기재" />
                 </div>
               )}
+            </div>
+
+            {/* 사진 아래 ① 포트폴리오(PDF 카드 — 자료는 pdfAttachments.json 의 postId "about") */}
+            {hasPortfolio && <PortfolioCard postId="about" className="blk ab-pf" />}
+
+            {/* 사진 아래 ② 함께하는 예술가 — 한 사람 한 줄. 사람이 늘면 ARTISTS 에 더한다 */}
+            <div className="blk ab-with">
+              <b>함께하는 예술가</b>
+              {ARTISTS.map((a) => (
+                <Link className="ab-artist" to={a.to} key={a.to}>
+                  <img
+                    src={a.portrait.src}
+                    width={a.portrait.w}
+                    height={a.portrait.h}
+                    alt={a.portrait.alt}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <span>
+                    <span className="nm">
+                      {a.name}
+                      <em>{a.nameEn}</em>
+                    </span>
+                    <span className="rl">{a.role}</span>
+                    <span className="st">{a.statement.join(' ')}</span>
+                    <span className="go">
+                      소개 보기 <span aria-hidden="true">→</span>
+                    </span>
+                  </span>
+                </Link>
+              ))}
             </div>
           </div>
         </section>

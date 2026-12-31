@@ -1,0 +1,189 @@
+/* ══════════════════════════════════════════════════════════════════════
+   artist.css — 함께하는 예술가 쪽(/artists/kimbongsu) + ABOUT 오른쪽 두 칸.
+   누리집 틀(nt.css)의 20정간 · 색 변수 · 서체만 쓴다. 새 색 · 새 서체 없음.
+   이 판의 생각: 밝은 종이 위에 어두운 무대 사진이 크게 놓이고, 그 사람의 말
+   (한 문장 · 작품마다 두 줄)만 크게 선다. 나머지 글은 16 · 14 로 조용히 둔다.
+   사진은 제 밝기 · 제 비율 그대로(어둡게 깔기 · 잘라 맞추기 없음). 화면은 멈춰 있다.
+   ══════════════════════════════════════════════════════════════════════ */
+
+.nt .artist { word-break: keep-all; --cv-year: clamp(96px, calc(var(--jeong) * 1.5), 108px); }
+.nt .artist img { display: block; width: 100%; height: auto; }
+/* 머리 위 작은 말: 한글이라 본문 서체 13 으로(누리집 기본은 영문 계기 서체 11) */
+.nt .artist .pagehead .lab { font-family: var(--kr); font-size: 13px; letter-spacing: .02em; color: var(--g2); }
+.nt .artist .pagehead .note { justify-self: end; text-align: right; font-size: 15px; color: var(--g1); }
+
+/* 두 줄 문장: 줄마다 한 덩이. 좁은 폭에서도 낱말 가운데가 끊기지 않는다 */
+.nt .ar-statement span,
+.nt .ar-line span,
+.nt .ar-cap span { display: block; }
+
+/* ── 누구인가: 얼굴(왼쪽 7정간) · 한 문장(위) · 개념 두 문단(바닥줄) ── */
+.nt .ar-who { display: grid; grid-template-columns: repeat(20, 1fr); padding-top: 48px; }
+.nt .ar-face { grid-column: 2/9; }
+.nt .ar-face figcaption { margin-top: 10px; font-size: 13px; line-height: 1.6; color: var(--g2); }
+.nt .ar-say { grid-column: 10/20; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding-bottom: 31px; }
+.nt .ar-statement {
+  font-size: clamp(34px, 4.3vw, 76px); line-height: 1.28; font-weight: 500; letter-spacing: -.03em;
+  color: var(--ink); margin-top: -.14em;
+}
+.nt .ar-pf { margin-top: 44px; }
+.nt .ar-concept { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--jeong); margin-top: 48px; }
+.nt .ar-concept p { font-size: 16px; line-height: 1.8; font-weight: 400; color: var(--g1); }
+
+/* ── 갈래 머리: CV 쪽의 갈래 머리와 같은 선 · 같은 글자 ── */
+.nt .ar-sec { display: grid; grid-template-columns: repeat(20, 1fr); padding-top: 120px; }
+.nt .ar-sec > * { grid-column: 2/20; min-width: 0; }
+.nt .ar-head { display: flex; align-items: baseline; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
+.nt .ar-head h2 { font-size: 22px; line-height: 1.4; font-weight: 500; letter-spacing: -.01em; color: var(--ink); }
+.nt .ar-head .n { font-size: 15px; line-height: 1.4; font-weight: 400; color: var(--g2); font-variant-numeric: tabular-nums; }
+
+/* ── 작품: 사진 12정간 + 글 5정간. 제목은 사진 윗선, 본문은 두 줄 문장 바로 아래, 캡션은 사진 바닥선 ── */
+.nt .ar-work { display: grid; grid-template-columns: repeat(18, 1fr); padding-top: 40px; }
+.nt .ar-work + .ar-work { margin-top: 56px; }
+.nt .ar-pic { grid-column: 1/13; }
+.nt .ar-txt { grid-column: 14/19; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.nt .ar-txt h3 { font-size: 20px; line-height: 1.4; font-weight: 500; letter-spacing: -.01em; color: var(--ink); margin-top: -.25em; }
+.nt .ar-txt h3 em {
+  display: block; margin-top: 2px; font-style: normal; font-family: var(--sans); font-weight: 400;
+  font-size: 15px; letter-spacing: .02em; color: var(--g2); font-variant-numeric: tabular-nums;
+}
+.nt .ar-line { margin-top: 30px; font-size: clamp(22px, 1.9vw, 32px); line-height: 1.42; font-weight: 500; letter-spacing: -.03em; color: var(--ink); }
+.nt .ar-body { margin-top: 28px; font-size: 16px; line-height: 1.75; font-weight: 400; color: var(--g1); }
+.nt .ar-cap { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.65; color: var(--g2); }
+
+/* ── 노드트리와 함께 ── */
+.nt .ar-lead { margin-top: 28px; font-size: 21px; line-height: 1.6; font-weight: 400; letter-spacing: -.015em; color: var(--ink); max-width: 30em; }
+.nt .ar-sub { margin-top: 56px; }
+.nt .ar-sub h3 { font-size: 15px; line-height: 1.5; font-weight: 500; color: var(--ink); padding-bottom: 14px; }
+/* 사진 넷: 두 장씩 한 줄, 비율대로 폭을 나눠 한 줄의 높이가 같다(잘라 맞추지 않음) */
+.nt .ar-pair { display: flex; gap: 24px; }
+.nt .ar-pair + .ar-pair { margin-top: 40px; }
+.nt .ar-tile { min-width: 0; display: block; }
+.nt .ar-tile .t { display: block; margin-top: 12px; font-size: 17px; line-height: 1.5; font-weight: 500; color: var(--ink); }
+.nt .ar-tile .m { display: block; margin-top: 2px; font-size: 14px; line-height: 1.6; color: var(--g2); }
+.nt .ar-pair + .ar-row { margin-top: 40px; }
+/* 글 줄: CV 의 해 묶음과 같은 세로축(연도 칸 + 글 칸) */
+.nt .ar-row {
+  display: grid; grid-template-columns: clamp(96px, calc(var(--jeong) * 1.5), 108px) minmax(0, auto) minmax(0, 1fr);
+  gap: 0 .9em; align-items: baseline; padding: 11px 0 12px; border-top: 1px solid var(--line);
+  font-size: 16px; line-height: 1.6; font-weight: 400;
+}
+.nt .ar-sub > .ar-row:last-child { border-bottom: 1px solid var(--line); }
+.nt .ar-row .y { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nt .ar-row .t { color: var(--ink); }
+.nt .ar-row .m { color: var(--g2); }
+/* 올렸을 때: 밑줄과 색만 답한다 */
+.nt .ar-tile:hover,
+.nt .ar-row:hover { color: inherit; }
+.nt .ar-tile:hover .t,
+.nt .ar-row:hover .t { color: var(--juseo); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.nt .ar-tile:focus-visible,
+.nt .ar-row:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
+
+/* ── 약력 + 이력: 해 묶음은 cv.css 그대로, 두 단으로 나눠 폭을 다 쓴다 ── */
+.nt .ar-bio { margin-bottom: 52px; font-size: 16px; line-height: 1.8; font-weight: 400; color: var(--g1); }
+.nt .ar-cvcols { display: grid; grid-template-columns: 9fr 8fr; gap: 0 var(--jeong); margin-top: 28px; align-items: start; }
+.nt .ar-cvcols > div { min-width: 0; }
+.nt .artist .cv-head h3 { font-size: 19px; line-height: 1.4; font-weight: 500; letter-spacing: -.01em; color: var(--ink); }
+.nt .artist .cv-head .n { font-variant-numeric: tabular-nums; }
+.nt .artist .cv-sec + .cv-sec { margin-top: 56px; }
+
+/* ── 1199 이하: 작품의 글이 사진 아래로 내려온다(왼쪽 제목 · 두 줄, 오른쪽 본문 · 캡션) ── */
+@media (max-width: 1199px) {
+  .nt .ar-concept { grid-template-columns: 1fr; gap: 1.2em 0; }
+  .nt .ar-say { padding-bottom: 0; }
+  .nt .ar-pic { grid-column: 1/19; }
+  .nt .ar-txt { grid-column: 1/19; display: grid; grid-template-columns: 7fr 11fr; gap: 0 var(--jeong); margin-top: 28px; }
+  .nt .ar-txt h3 { margin-top: 0; }
+  .nt .ar-line { margin-top: 18px; font-size: clamp(20px, 2.7vw, 26px); }
+  .nt .ar-body { margin-top: 4px; }
+  .nt .ar-cvcols { grid-template-columns: 1fr; }
+  .nt .ar-cvcols > div + div { margin-top: 56px; }
+}
+
+/* ── 휴대폰: 사진은 화면 양 끝까지, 글은 둘째 정간부터 ── */
+@media (max-width: 767px) {
+  .nt .artist .pagehead h1 em { font-size: 13px; }
+  .nt .artist .pagehead .note { justify-self: start; text-align: left; margin-top: 8px; font-size: 14px; }
+  .nt .ar-who { grid-template-columns: repeat(10, 1fr); padding-top: 24px; }
+  .nt .ar-face,
+  .nt .ar-say { grid-column: 2/10; }
+  .nt .ar-say { display: block; margin-top: 28px; }
+  .nt .ar-statement { font-size: min(30px, 7.6vw); line-height: 1.32; margin-top: 0; }
+  .nt .ar-concept { margin-top: 28px; }
+  .nt .ar-concept p { line-height: 1.75; }
+
+  .nt .ar-sec { grid-template-columns: repeat(10, 1fr); padding-top: 80px; }
+  .nt .ar-sec > * { grid-column: 2/10; }
+  .nt .ar-head h2 { font-size: 20px; }
+
+  .nt .ar-sec > .ar-work { grid-column: 1/11; display: block; padding-top: 28px; }
+  .nt .ar-work + .ar-work { margin-top: 44px; }
+  .nt .ar-txt { display: block; margin: 20px var(--jeong) 0; }
+  .nt .ar-txt h3 { font-size: 18px; }
+  .nt .ar-txt h3 em { margin-top: 0; font-size: 14px; }
+  .nt .ar-line { margin-top: 16px; font-size: min(24px, 6.4vw); line-height: 1.4; }
+  .nt .ar-body { margin-top: 16px; }
+
+  .nt .ar-lead { margin-top: 22px; font-size: 19px; }
+  .nt .ar-sub { margin-top: 44px; }
+  .nt .ar-pair { display: block; }
+  .nt .ar-pair + .ar-pair { margin-top: 32px; }
+  .nt .ar-tile { max-width: none !important; }
+  .nt .ar-tile + .ar-tile { margin-top: 32px; }
+  .nt .ar-pair + .ar-row { margin-top: 32px; }
+  .nt .ar-row { grid-template-columns: 1fr; padding: 12px 0 13px; }
+  .nt .ar-row .y { font-size: 14px; font-weight: 400; color: var(--g2); }
+  .nt .ar-row .m { font-size: 15px; }
+
+  .nt .ar-bio { margin-bottom: 44px; }
+  .nt .ar-cvcols { margin-top: 22px; }
+  .nt .ar-pf { margin-top: 36px; }
+  .nt .artist .cv-head h3 { font-size: 18px; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   ABOUT 오른쪽(.rgt) — 사진 아래 「포트폴리오」 · 「함께하는 예술가」 두 칸.
+   칸 머리(.blk > b)가 이미 선을 가지므로 카드의 위 선과 여백은 걷는다.
+   ══════════════════════════════════════════════════════════════════════ */
+.nt .about .rgt .blk.ab-pf > b,
+.nt .about .rgt .blk.ab-with > b { font-family: var(--kr); font-size: 13px; letter-spacing: .02em; color: var(--g2); }
+.nt .about .rgt .blk.ab-pf .pdf-attachment + .pdf-attachment { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 20px; }
+.nt .about .rgt .blk:last-child { margin-bottom: 0; }
+
+/* 한 사람 = 한 줄(초상 · 이름 · 한 문장 · 소개 보기). 사람이 늘면 선으로 이어진다 */
+.nt .ab-artist {
+  display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 28px; align-items: end;
+  padding-top: 4px; word-break: keep-all;
+}
+.nt .ab-artist + .ab-artist { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 20px; }
+.nt .ab-artist img { display: block; width: 100%; height: auto; }
+.nt .ab-artist .nm { display: block; font-size: 20px; line-height: 1.5; font-weight: 400; color: var(--ink); }
+.nt .ab-artist .nm em { font-style: normal; font-family: var(--sans); font-weight: 500; font-size: 13px; letter-spacing: .02em; color: var(--g2); margin-left: 10px; }
+.nt .ab-artist .rl { display: block; font-size: 13px; line-height: 1.7; color: var(--g2); }
+.nt .ab-artist .st { display: block; margin-top: 10px; font-size: 16px; line-height: 1.65; font-weight: 400; color: var(--g1); }
+.nt .ab-artist .go {
+  display: inline-flex; align-items: center; gap: 16px; min-height: 44px; margin-top: 8px;
+  border-bottom: 1px solid var(--line); font-size: 13px; color: var(--ink);
+}
+.nt .ab-artist:hover { color: inherit; }
+.nt .ab-artist:hover .nm { color: var(--juseo); }
+.nt .ab-artist:hover .go { border-color: var(--ink); }
+.nt .ab-artist:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
+@media (max-width: 767px) {
+  .nt .ab-artist { grid-template-columns: 76px minmax(0, 1fr); gap: 18px; align-items: start; }
+  .nt .ab-artist .nm { font-size: 18px; }
+  .nt .ab-artist .st { font-size: 15px; }
+}
+
+/* 작품 글: 본문을 두 줄 문장 바로 아래로, 캡션만 사진 바닥선에 (넓은 화면) */
+@media (min-width: 1200px) {
+  .nt .ar-txt { justify-content: flex-start; }
+  .nt .ar-bot { flex: 1; display: flex; flex-direction: column; }
+  .nt .ar-body { margin-bottom: 18px; }
+  .nt .ar-cap { margin-top: auto; }
+}
+.nt .ab-artist .go { font-size: 16px; gap: 10px; border-bottom-color: var(--g3); }
+@media (max-width: 767px) {
+  .nt .ab-artist .go { font-size: 15px; gap: 6px; }
+}

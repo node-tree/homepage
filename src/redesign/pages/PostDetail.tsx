@@ -34,6 +34,11 @@ export interface PostDetailProps {
   label: string;
 }
 
+/** 크레딧에 적힌 함께하는 예술가의 이름을 그 사람의 소개 쪽으로 잇는다. */
+const withArtists = (text: string) => text.split('김봉수').map((part, i) => (
+  <React.Fragment key={i}>{i > 0 && <Link className="artist-link" to="/artists/kimbongsu">김봉수</Link>}{part}</React.Fragment>
+));
+
 const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
   const { id = '' } = useParams();
   const { isAuthenticated } = useAuth();
@@ -116,7 +121,7 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
                   <h2>구성</h2>
                   {post.subworks.filter((s) => s.text).map((s, k) => <article className="post-part" key={k}>
                     {s.title && <h3>{s.title}</h3>}
-                    {s.materials && <p className="post-part-meta">{s.materials}</p>}
+                    {s.materials && <p className="post-part-meta">{withArtists(s.materials)}</p>}
                     <p className="reading-text">{s.text}</p>
                   </article>)}
                 </section>}
@@ -175,7 +180,7 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
                 <dl>
                   {post.audience && <div><dt>참여 대상</dt><dd>{post.audience}</dd></div>}
                   {post.partners?.filter((p) => p.name).map((p, k) => <div key={`partner-${k}`}><dt>{p.role || '협력'}</dt><dd>{p.name}</dd></div>)}
-                  {post.credits?.filter((c) => c.v).map((c, k) => <div key={k}><dt>{c.k}</dt><dd>{c.v}</dd></div>)}
+                  {post.credits?.filter((c) => c.v).map((c, k) => <div key={k}><dt>{c.k}</dt><dd>{withArtists(c.v)}</dd></div>)}
                 </dl>
               </section>}
 

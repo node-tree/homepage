@@ -23,6 +23,8 @@
 .nt .post-credits dl > div { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 18px; margin: 8px 0; font-size: 13px; }
 .nt .post-credits dt { color: var(--g2); }
 .nt .post-credits dd { white-space: pre-line; overflow-wrap: anywhere; }
+.nt .artist-link { text-decoration: underline; text-decoration-color: var(--g3); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.nt .artist-link:hover { text-decoration-color: currentColor; }
 .nt.type-16 .detail .rich, .nt.type-16 .detail .reading-text,
 .nt.type-16 .about .rich, .nt.type-16 .about .lft .rich p { font-size: 16px; line-height: 1.8; }
 .nt.type-16 .detail .post-lede { font-size: 18px; }
