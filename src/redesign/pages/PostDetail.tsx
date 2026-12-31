@@ -59,8 +59,8 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
 
   const media = useMemo(() => orderDetail(post), [post]);
   const pdfs = attachments.filter(item => item.postId === post?.id);
-  // 같은 활동의 온전한 기록이 생산소 · 이소 누리집에 있으면 글 끝에서 잇는다.
-  const records = (elsewhere as Record<string, { name: string; site: string; href: string }[]>)[id] || [];
+  // 같은 활동의 온전한 기록이 생산소 · 이소 누리집에 있거나 다른 매체에 비평이 실리면 글 끝에서 잇는다.
+  const records = (elsewhere as Record<string, { name: string; site: string; note?: string; href: string }[]>)[id] || [];
   const video = (item: DetailVideo, index: number) => <div className="detail-video" key={index}>
     <RichHtml html={item.html} />
     {item.title && <h3>{item.title}</h3>}
@@ -183,7 +183,7 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
                 <h2>이어지는 기록</h2>
                 {records.map((r) => <a className="prow-l out" key={r.href} href={r.href} target="_blank" rel="noopener noreferrer">
                   <span className="t">{r.name}</span>
-                  <span className="md">{r.site === '이소' ? '이소 마을일기' : '생산소 누리집'}</span>
+                  <span className="md">{r.note || (r.site === '이소' ? '이소 마을일기' : '생산소 누리집')}</span>
                   <span className="go">↗</span>
                 </a>)}
               </section>}
