@@ -64,8 +64,10 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
 
   const media = useMemo(() => orderDetail(post), [post]);
   const pdfs = attachments.filter(item => item.postId === post?.id);
-  // 같은 활동의 온전한 기록이 생산소 · 이소 누리집에 있거나 다른 매체에 비평이 실리면 글 끝에서 잇는다.
-  const records = (elsewhere as Record<string, { name: string; site: string; note?: string; href: string }[]>)[id] || [];
+  // 같은 활동의 온전한 기록이 생산소 · 이소 누리집에 있으면 글 끝에서 잇는다. 다른 매체에 실린 비평은 대표 사진 바로 아래에 둔다.
+  const linked = (elsewhere as Record<string, { name: string; site: string; kind?: string; note?: string; href: string }[]>)[id] || [];
+  const reviews = linked.filter((r) => r.kind === 'review');
+  const records = linked.filter((r) => r.kind !== 'review');
   const video = (item: DetailVideo, index: number) => <div className="detail-video" key={index}>
     <RichHtml html={item.html} />
     {item.title && <h3>{item.title}</h3>}
@@ -94,11 +96,12 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
               <div className="sub">
                 {[label, yearLabel(post)].filter(Boolean).join(' · ')}
               </div>
-              {(media.photoCount > 0 || media.videoCount > 0 || media.spaces.length > 0 || pdfs.length > 0) && <nav className="detail-jumps" aria-label="콘텐츠 바로가기">
+              {(media.photoCount > 0 || media.videoCount > 0 || media.spaces.length > 0 || pdfs.length > 0 || reviews.length > 0) && <nav className="detail-jumps" aria-label="콘텐츠 바로가기">
                 {media.photoCount > 0 && <a href="#detail-photos">사진 {media.photoCount}</a>}
                 {media.videoCount > 0 && <a href="#detail-videos">영상 {media.videoCount}</a>}
                 {media.spaces.length > 0 && <a href="#detail-spaces">3D 공간</a>}
                 {pdfs.length > 0 && <a href="#detail-publications">{pdfs.every(item => item.kind === '워크북') ? '워크북' : pdfs.every(item => item.kind === '책') ? '책' : '도록'}</a>}
+                {reviews.length > 0 && <a href="#detail-review">비평</a>}
               </nav>}
             </div>
             <div className="meta">
@@ -116,7 +119,16 @@ const PostDetail: React.FC<PostDetailProps> = ({ kind, base, label }) => {
                 {video(media.firstVideo, 0)}
               </section>}
               <PhotoEssay key={post.id} hero={media.hero} title={post.title}
-                lede={post.lede} body={media.body} photoHtml={media.photos} imageLayout={post.imageLayout}>
+                lede={post.lede} body={media.body} photoHtml={media.photos} imageLayout={post.imageLayout}
+                afterLead={reviews.length > 0 && <section id="detail-review" className="post-review" aria-label="비평">
+                  <h2>비평</h2>
+                  <div>
+                    {reviews.map((r) => <a key={r.href} href={r.href} target="_blank" rel="noopener noreferrer">
+                      <span className="t">{r.name} <span aria-hidden="true">↗</span></span>
+                      <span className="by">{r.note || r.site}</span>
+                    </a>)}
+                  </div>
+                </section>}>
                 {post.subworks?.some((s) => s.text) && <section className="post-parts" aria-label="구성">
                   <h2>구성</h2>
                   {post.subworks.filter((s) => s.text).map((s, k) => <article className="post-part" key={k}>

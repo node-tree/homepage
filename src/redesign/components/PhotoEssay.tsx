@@ -9,6 +9,8 @@ type Photo = { src: string; alt: string; caption?: string; credit?: string };
 interface Props {
   hero?: string; body: string; lede?: string; photoHtml: string;
   imageLayout?: unknown[]; title: string; children?: React.ReactNode;
+  /** 대표 사진과 글 사이에 놓는 칸(비평 링크). */
+  afterLead?: React.ReactNode;
 }
 
 /** 짝 없는 세로 사진만 높이를 묶는다(is-alone). 가로 사진은 글 폭을 다 채운다. */
@@ -43,9 +45,10 @@ function fitSizes(images: HTMLImageElement[]) {
   });
 }
 
-const PhotoEssay: React.FC<Props> = ({ hero, body, lede, photoHtml, imageLayout, title, children }) => {
+const PhotoEssay: React.FC<Props> = ({ hero, body, lede, photoHtml, imageLayout, title, children, afterLead }) => {
   const hasProseEnd = React.Children.toArray(children).length > 0;
   const [proseTarget, setProseTarget] = useState<HTMLElement | null>(null);
+  const [leadTarget, setLeadTarget] = useState<HTMLElement | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const photos = useRef<Photo[]>([]);
   const trigger = useRef<HTMLElement | null>(null);
@@ -68,6 +71,7 @@ const PhotoEssay: React.FC<Props> = ({ hero, body, lede, photoHtml, imageLayout,
     const lead = doc.createElement('div'); lead.className = 'rl rich lead-media';
     if (hero) lead.innerHTML = toV5Html(hero);
     if (lead.childNodes.length) host.append(lead);
+    const slot = doc.createElement('div'); host.append(slot); setLeadTarget(slot);
     const content = doc.createElement('div'); content.className = 'rl rich photo-content';
     if (lede) { const p = doc.createElement('p'); p.className = 'post-lede reading-text'; p.textContent = lede; content.append(p); }
     const raw = doc.createElement('div'); raw.innerHTML = toV5Html(body);
@@ -172,6 +176,7 @@ const PhotoEssay: React.FC<Props> = ({ hero, body, lede, photoHtml, imageLayout,
   const move = (step: number) => setActive(n => n === null ? null : (n + step + photos.current.length) % photos.current.length);
   const photo = active === null ? null : photos.current[active];
   return <>
+    {leadTarget && afterLead && createPortal(afterLead, leadTarget)}
     {proseTarget && createPortal(children, proseTarget)}
     <div ref={root} className="photo-essay photos-split" onClick={event => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-photo]');

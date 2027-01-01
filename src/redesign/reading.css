@@ -12,6 +12,14 @@
 .nt .post-note, .nt .post-quote { margin: 40px 0 0; padding-top: 24px; border-top: 1px solid var(--line); }
 .nt .post-note h2, .nt .post-credits h2, .nt .post-parts h2 { font: 11px/1.8 var(--mono); color: var(--g2); margin-bottom: 14px; }
 .nt .post-parts { margin: 40px 0 0; padding-top: 24px; border-top: 1px solid var(--line); }
+/* 다른 매체에 실린 비평 — 대표 사진과 작품 글 사이의 한 줄 띠. 휴대폰에서는 세 줄로 접는다. */
+.nt .post-review { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: baseline; margin: 0 0 40px; padding: 14px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+.nt .post-review h2 { margin: 0; font: 13px/1.8 var(--mono); color: var(--ink); }
+.nt .post-review a { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 24px; }
+.nt .post-review a + a { margin-top: 12px; }
+.nt .post-review .t { font-size: 22px; line-height: 1.5; font-weight: 500; word-break: keep-all; }
+.nt .post-review .by { font-size: 15px; line-height: 1.7; color: var(--g1); word-break: keep-all; }
+.nt .post-review a:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; }
 .nt .post-part + .post-part { margin-top: 32px; }
 .nt .post-part h3 { margin: 0; padding-bottom: 0; border-bottom: 0; font-size: 16px; line-height: 1.7; font-weight: 600; }
 .nt .post-part-meta { margin: 4px 0 0; font-size: 13px; line-height: 1.7; color: var(--g2); white-space: pre-line; }
@@ -37,6 +45,7 @@
   .nt .detail .txt { grid-row: 3; }
   .nt .detail .sub { margin-bottom: 18px; }
   .nt .post-credits .prow-l .md { margin-left: 12px; }
+  .nt .post-review { grid-template-columns: minmax(0, 1fr); margin-bottom: 32px; }
   .nt .post-credits dl > div { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; }
   .nt .gfig.absent .gwin { padding: 14px; }
   .nt .text-tile-title { font-size: 13px; }
